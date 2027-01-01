@@ -26,6 +26,9 @@ const PAY_SCREENS = new Set([
  */
 const BRAND_SCREENS = new Set(['campaigns', 'verification']);
 
+/** R15: a campus group or a brand hosts events without a store. The server decides who may. */
+const ORGANISER_SCREENS = new Set(['events', 'verification']);
+
 export default function SellerLayout() {
   const options = useStackOptions();
   const segments = useSegments() as string[];
@@ -35,8 +38,10 @@ export default function SellerLayout() {
   const payAccess = usePayAccess(payScreen);
   // While the server hasn't answered, the screen itself shows loading or offline.
   const brands = [useFeatureFlag('campaigns'), useFeatureFlag('brandAccounts')].every(Boolean);
+  const events = useFeatureFlag('events');
   const allowed =
     seller ||
+    (events && ORGANISER_SCREENS.has(screen)) ||
     (brands && BRAND_SCREENS.has(screen)) ||
     OPEN_TO_ALL.has(screen) ||
     (payScreen && payAccess !== 'no');
@@ -65,6 +70,12 @@ export default function SellerLayout() {
       <Stack.Screen name="campaigns/[id]/pay" options={{ headerShown: false }} />
       <Stack.Screen name="campaigns/[id]/review" options={{ headerShown: false }} />
       <Stack.Screen name="campaigns/[id]/statement" options={{ headerShown: false }} />
+      <Stack.Screen name="events/index" options={{ headerShown: false }} />
+      <Stack.Screen name="events/new" options={{ headerShown: false }} />
+      <Stack.Screen name="events/groups" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/edit" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/promo-codes" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/results" options={{ headerShown: false }} />

@@ -186,7 +186,7 @@ export function eventFixtures(now: number) {
   });
   add('evt_fx_comedy', {
     slug: 'mainland-comedy-night',
-    by: ['seller', 'usr_amaka'],
+    by: ['seller', 'usr_funmi'],
     state: 'sold_out',
     days: 9,
     from: 19,

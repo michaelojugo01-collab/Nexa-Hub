@@ -11,6 +11,7 @@ import { MembershipDevTools } from './MembershipDevTools';
 import { CampusDevTools } from './CampusDevTools';
 import { PhysicalOrderDevTools } from './PhysicalOrderDevTools';
 import { CampaignDevTools } from './CampaignDevTools';
+import { EventDevTools } from './EventDevTools';
 import { EarnerDevTools } from './EarnerDevTools';
 import { ReviewDevTools } from './ReviewDevTools';
 import { ServiceDevTools } from './ServiceDevTools';
@@ -182,6 +183,7 @@ export function DevSettingsScreen() {
         {user ? <MembershipDevTools userId={user.id} /> : null}
         {user ? <EarnerDevTools userId={user.id} /> : null}
         <CampaignDevTools />
+        <EventDevTools />
         <PhysicalOrderDevTools />
         {user ? <CampusDevTools userId={user.id} /> : null}
         <ReviewDevTools />

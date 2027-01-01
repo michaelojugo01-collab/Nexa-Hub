@@ -20725,6 +20725,8 @@ export interface components {
       city: string;
       stateSlug: string;
       stateName: string;
+      /** @description The address, landmark, city and state in one line, as guests read it. */
+      fullAddress: string;
       /**
        * Format: uri
        * @description Opens the phone’s maps.
@@ -21227,7 +21229,10 @@ export interface components {
     PromoCode: {
       id: string;
       code: string;
+      /** @description The organiser's own switch. */
       active: boolean;
+      /** @description On, not expired and not used up. */
+      usable: boolean;
       /** @description E.g. "10% off VIP". */
       label: string;
       usedLabel: string;

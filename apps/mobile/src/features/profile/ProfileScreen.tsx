@@ -16,6 +16,7 @@ import {
   Text,
   Toggle,
 } from '@/components';
+import { copy as eventCopy } from '@/features/events/copy';
 import { copy as campaignCopy } from '@/features/campaigns/copy';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
@@ -86,6 +87,7 @@ export function ProfileScreen() {
   const studentOn = useFeatureFlag('studentMarketplace');
   const myCampus = useMyCampus();
   const reviewsOn = useFeatureFlag('reviews');
+  const eventsOn = useFeatureFlag('events');
   const campaignsOn = useFeatureFlag('campaigns');
   const user = me.data;
 
@@ -173,6 +175,15 @@ export function ProfileScreen() {
             onPress={() => router.push('/library')}
             testID="profile-library"
           />
+          {eventsOn ? (
+            <ListItem
+              icon="ticket-outline"
+              title={eventCopy.tickets.title}
+              subtitle={eventCopy.tickets.profileBody}
+              onPress={() => router.push('/tickets')}
+              testID="profile-tickets"
+            />
+          ) : null}
           <ListItem
             icon="receipt-outline"
             title="Orders"

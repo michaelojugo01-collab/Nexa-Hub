@@ -25,7 +25,11 @@ const KEYS = {
   pushDeviceId: 'nexa.notifications.deviceId',
   pushAsk: 'nexa.notifications.ask',
   linkTag: 'nexa.attribution.lastTag',
+  savedTickets: 'nexa.tickets.ids',
 } as const;
+
+/** Secure storage allows letters, digits, `.`, `-` and `_` in a name. */
+const ticketKey = (id: string) => `nexa.tickets.one.${id.replace(/[^\w.-]/g, '_')}`;
 
 export type LockMode = 'off' | 'biometric' | 'pin';
 
@@ -76,6 +80,7 @@ export const secureStorage = {
   },
 
   async clearSession() {
+    await this.clearSavedTickets();
     await Promise.all(
       [
         KEYS.accessToken,
@@ -95,6 +100,39 @@ export const secureStorage = {
         KEYS.lockFailures,
       ].map((k) => keychain.remove(k).catch(() => undefined)),
     );
+  },
+
+  /**
+   * R15: tickets kept for a door without network. One entry each (the keychain keeps values
+   * small) and a list of their ids, so signing out can remove every one.
+   */
+  async getSavedTicketIds(): Promise<string[]> {
+    try {
+      const ids: unknown = JSON.parse((await get(KEYS.savedTickets)) ?? '[]');
+      return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
+    } catch {
+      return [];
+    }
+  },
+  async getSavedTicket(id: string): Promise<string | null> {
+    return get(ticketKey(id));
+  },
+  async setSavedTicket(id: string, json: string) {
+    // The list first: a ticket that isn't on it could never be removed.
+    const ids = await this.getSavedTicketIds();
+    if (!ids.includes(id)) await keychain.set(KEYS.savedTickets, JSON.stringify([...ids, id]));
+    await keychain.set(ticketKey(id), json);
+  },
+  async removeSavedTicket(id: string) {
+    const ids = await this.getSavedTicketIds();
+    if (!ids.includes(id)) return;
+    await keychain.remove(ticketKey(id));
+    await keychain.set(KEYS.savedTickets, JSON.stringify(ids.filter((x) => x !== id)));
+  },
+  async clearSavedTickets() {
+    for (const id of await this.getSavedTicketIds())
+      await keychain.remove(ticketKey(id)).catch(() => undefined);
+    await keychain.remove(KEYS.savedTickets).catch(() => undefined);
   },
 
   /** Checkout (F6): the payment method chosen last time (a preference, not secret). */

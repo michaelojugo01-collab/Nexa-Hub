@@ -40,6 +40,10 @@ const TYPES: NotificationTarget['type'][] = [
   'brand',
   'service_sale',
   'student_verification',
+  'event',
+  'ticket',
+  'ticket_transfer',
+  'my_event',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -139,6 +143,17 @@ export function hrefFor(target: unknown): Href {
     case 'student_verification':
       // R7: a person decided on the student ID: the status, and what to do next.
       return '/account/student-verification' as Href;
+    case 'event':
+      return id ? (`/events/${id}` as Href) : ('/events' as Href);
+    case 'ticket':
+      // R15: "You're going", the day before, a few hours before.
+      return id ? (`/tickets/${id}` as Href) : ('/tickets' as Href);
+    case 'ticket_transfer':
+      // R15: someone is sending you a ticket, or took yours.
+      return id ? (`/ticket-transfers/${id}` as Href) : ('/tickets' as Href);
+    case 'my_event':
+      // R15: reviewed, a sale, sold out: the organiser's own page.
+      return id ? (`/seller/events/${id}` as Href) : ('/seller/events' as Href);
     default:
       return '/notifications';
   }

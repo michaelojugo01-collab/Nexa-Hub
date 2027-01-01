@@ -43,8 +43,11 @@ describe('one of each', () => {
       'features/search/SearchScreen.tsx',
       'features/services/ServiceEditorScreen.tsx',
     ]);
-    // Only the calendar's "previous month".
-    expect(using(/"chevron-back"/)).toEqual(['features/analytics/CustomRangeSheet.tsx']);
+    // Only the calendar's "previous month", and the ticket before this one.
+    expect(using(/"chevron-back"/)).toEqual([
+      'features/common/MonthCalendar.tsx',
+      'features/events/TicketScreen.tsx',
+    ]);
   });
 
   it('shares links and pictures only through lib/share', () => {

@@ -18,6 +18,8 @@ import {
   Screen,
   Text,
 } from '@/components';
+import { copy as eventCopy } from '@/features/events/copy';
+import { TicketsReady } from '@/features/events/TicketsReady';
 import { copy as serviceCopy } from '@/features/services/copy';
 import { MembershipWelcome } from '@/features/memberships/MembershipWelcome';
 import { startTiming } from '@/features/library/timing';
@@ -188,6 +190,12 @@ export function OrderStatusScreen() {
         <MembershipWelcome order={order} />
       ) : order.type === 'campaign' ? (
         <CampaignFunded order={order} />
+      ) : order.type === 'ticket' ? (
+        <TicketsReady
+          ticketIds={order.ticket?.ticketIds ?? []}
+          title={order.ticket?.eventTitle}
+          orderId={order.id}
+        />
       ) : order.type === 'physical' ? (
         <PhysicalPlaced order={order} />
       ) : order.type === 'service' ? (
@@ -567,7 +575,9 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
               ? 'We’ll tell the seller as soon as it’s confirmed, and let you know.'
               : order.type === 'campaign'
                 ? 'Your campaign goes live as soon as it’s confirmed, and we’ll let you know.'
-                : 'We’ll add it to your library as soon as it’s confirmed, and let you know.'}
+                : order.type === 'ticket'
+                  ? eventCopy.success.pending
+                  : 'We’ll add it to your library as soon as it’s confirmed, and let you know.'}
           </Text>
         </View>
         {offline ? (

@@ -110,7 +110,7 @@ export function shortDate(iso: string, now = new Date()) {
  */
 export function orderLine(
   order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'> &
-    Partial<Pick<Order, 'subscription' | 'campaign'>>,
+    Partial<Pick<Order, 'subscription' | 'campaign' | 'ticket'>>,
 ) {
   if (order.item) {
     return {
@@ -133,6 +133,19 @@ export function orderLine(
       storeName: 'Nexa Hub',
       storeSlug: '',
       typeName: 'Campaign budget',
+      productSlug: null,
+      productId: null,
+      contentMode: null,
+    };
+  }
+  if (order.type === 'ticket' && order.ticket) {
+    // R15: tickets for one event. No chat with the organiser and no store behind it.
+    return {
+      title: order.ticket.eventTitle,
+      imageUrl: order.ticket.coverUrl,
+      storeName: order.ticket.organiserName,
+      storeSlug: '',
+      typeName: 'Event tickets',
       productSlug: null,
       productId: null,
       contentMode: null,
@@ -178,7 +191,7 @@ export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>)
 
 /** Where "Open" goes after a purchase: the item, or the library for a bundle; none for a tip. */
 export function openPath(order: Pick<Order, 'type' | 'entitlementId'>): string | null {
-  if (['tip', 'subscription', 'campaign', 'service'].includes(order.type)) {
+  if (['tip', 'subscription', 'campaign', 'service', 'ticket'].includes(order.type)) {
     return null;
   }
   if (order.type === 'bundle') return '/library';

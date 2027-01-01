@@ -21,6 +21,8 @@ type ListItemProps = {
   className?: string;
   testID?: string;
   accessibilityHint?: string;
+  /** Show every line, for a place or an address that must never be cut off. */
+  fullText?: boolean;
 };
 
 export function ListItem({
@@ -35,6 +37,7 @@ export function ListItem({
   className,
   testID,
   accessibilityHint,
+  fullText = false,
 }: ListItemProps) {
   const { colors } = useTheme();
 
@@ -70,11 +73,11 @@ export function ListItem({
       )}>
       {leading}
       <View className="flex-1 gap-0.5">
-        <Text className="text-base text-text" numberOfLines={2}>
+        <Text className="text-base text-text" numberOfLines={fullText ? undefined : 2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-sm text-text-muted" numberOfLines={2}>
+          <Text className="text-sm text-text-muted" numberOfLines={fullText ? undefined : 2}>
             {subtitle}
           </Text>
         ) : null}

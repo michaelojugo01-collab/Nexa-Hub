@@ -67,6 +67,10 @@ export type AnalyticsEvent =
   | { event: 'campaign_joined'; props: { campaignId: string } }
   | { event: 'campaign_post_submitted'; props: { campaignId: string } }
   | { event: 'campaign_sent_for_review'; props: { campaignId: string } }
+  // R15: ids only, never a code, a name or an amount.
+  | { event: 'ticket_checkout_started'; props: { eventId: string } }
+  | { event: 'ticket_sent'; props: { eventId: string } }
+  | { event: 'event_sent'; props: { eventId: string } }
   | { event: 'tip_shown'; props: { tipId: string; kind: string } }
   | { event: 'tip_dismissed'; props: { tipId: string } }
   | { event: 'report_problem_started'; props: { orderId: string; entry: ReportEntry } }

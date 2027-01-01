@@ -935,6 +935,14 @@ export class MockEventServer {
     return {
       ...v,
       stateName,
+      fullAddress: [
+        v.address,
+        v.landmark,
+        v.city,
+        stateName.startsWith(v.city) ? null : stateName,
+      ]
+        .filter(Boolean)
+        .join(', '),
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${q}`,
     };
   }
@@ -2395,6 +2403,7 @@ export class MockEventServer {
         p.input.maxUses === null
           ? `Used ${plural(used, 'time')}`
           : `Used ${used} of ${p.input.maxUses} times`,
+      usable: p.active && !over && !out,
       stateLabel: !p.active ? 'Off' : over ? 'Expired' : out ? 'Used up' : 'On',
       input: p.input,
     };

@@ -8,6 +8,9 @@ import { ScrollView, View } from 'react-native';
 import { Card, ErrorState, RefreshControl, Skeleton, Text } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { copy as campaignCopy } from '@/features/campaigns/copy';
+import { copy as eventCopy } from '@/features/events/copy';
+import { EventRail } from '@/features/events/event-ui';
+import { useEventSections } from '@/features/events/use-events';
 import { copy as leaderboardCopy } from '@/features/leaderboards/copy';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
@@ -184,6 +187,23 @@ function EarnAndRankings() {
   );
 }
 
+/** R15 (`events`): what's on, the server's first section, and the way to all of them. */
+function EventsSection() {
+  const on = useFeatureFlag('events');
+  const first = useEventSections(undefined).data?.sections[0];
+  if (!on || !first) return null;
+  return (
+    <View testID="discover-events">
+      <SectionHeader
+        title={eventCopy.discover.title}
+        onSeeAll={() => router.push('/events')}
+        testID="discover-events-header"
+      />
+      <EventRail events={first.items} testID="discover-events-rail" />
+    </View>
+  );
+}
+
 /** R10 (`featuredCollections`): the server's live collections as a rail. */
 function CollectionsSection() {
   const on = useFeatureFlag('featuredCollections');
@@ -265,6 +285,7 @@ export function DiscoverScreen() {
           ) : null}
         </View>
         <EarnAndRankings />
+        <EventsSection />
         <CollectionsSection />
         <StudentEntry />
         <ListSection title="Trending this week" list="trending" query={trending} online={online} />

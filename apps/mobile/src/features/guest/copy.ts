@@ -8,7 +8,9 @@ export type SignUpReason =
   | 'profile'
   | 'restock'
   | 'report'
-  | 'campaign';
+  | 'campaign'
+  | 'ticket'
+  | 'transfer';
 
 export const guestCopy = {
   welcome: {
@@ -46,6 +48,14 @@ export const guestCopy = {
     campaign: {
       title: 'Create an account to earn',
       body: 'Join campaigns, submit your posts and get paid for the views you bring.',
+    },
+    ticket: {
+      title: 'Create an account to get tickets',
+      body: 'Your tickets stay in the app, ready to show at the door.',
+    },
+    transfer: {
+      title: 'Sign in to get your ticket',
+      body: 'Use the phone number it was sent to.',
     },
     report: {
       title: 'Sign in to report',

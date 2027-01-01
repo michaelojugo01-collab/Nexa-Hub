@@ -142,13 +142,15 @@ export function dayLabel(ms: number) {
   const d = lagos(ms);
   return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
+/** "6 pm", "6:30 pm". */
 export function timeLabel(ms: number) {
   const d = lagos(ms);
   const h = d.getUTCHours();
-  return `${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+  const m = d.getUTCMinutes();
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
 }
 export const momentLabel = (ms: number) => `${dayLabel(ms)}, ${timeLabel(ms)}`;
-/** "Sat 23 Jan, 6:00 pm to 10:00 pm", or both days when it ends on another one. */
+/** "Sat 23 Jan, 6 pm to 10 pm", or both days when it ends on another one. */
 export function whenLabel(startsAt: number, endsAt: number) {
   const sameNight = endsAt - startsAt < 12 * HOUR || dayLabel(startsAt) === dayLabel(endsAt);
   return `${momentLabel(startsAt)} to ${sameNight ? timeLabel(endsAt) : momentLabel(endsAt)}`;

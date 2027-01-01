@@ -55,6 +55,10 @@ const APP_ROUTES = new Set([
   'student-marketplace',
   'reviews',
   'campaigns',
+  // R15
+  'events',
+  'tickets',
+  'ticket-transfers',
   // F13, and the sign-up steps
   'legal',
   'accept-terms',
@@ -74,6 +78,7 @@ const ACCOUNT_ROUTES = new Set([
   'chat',
   'memberships',
   'channels',
+  'tickets',
   // Tabs that ask a guest to sign in
   'messages',
   'profile',

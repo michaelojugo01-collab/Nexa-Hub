@@ -8,6 +8,7 @@ import { spacing } from '@nexa/ui';
 import { Appear, Button, EmptyState, ErrorState, RefreshControl, Screen, Text } from '@/components';
 import { NEWEST_FIRST } from '@/lib/newest-first';
 import { useEntrance } from '@/lib/motion/use-entrance';
+import { EventRail } from '@/features/events/event-ui';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openProduct, openStore } from '@/features/discover/navigation';
 import { ProductRail } from '@/features/discover/ProductRail';
@@ -96,6 +97,8 @@ function seeAllFor(section: HomeSection): (() => void) | undefined {
       return () => router.push({ pathname: '/discover/[list]', params: { list: 'new' } });
     case 'categories':
       return () => router.push('/discover');
+    case 'events':
+      return () => router.push('/events');
     case 'student_marketplace':
       return () => router.push('/student-marketplace');
     default:
@@ -149,6 +152,14 @@ function HomeRowView({ row }: { row: HomeRow }) {
           }}
         />
       );
+    case 'events':
+      return (
+        <EventRail
+          events={row.section.items}
+          testID="home-events"
+          onPress={(event, position) => tapped(row.section, position, event.id)}
+        />
+      );
     case 'posts':
       return <PostRail posts={row.section.items} testID={`home-rail-${row.section.id}`} />;
     case 'categories':
@@ -192,12 +203,15 @@ export function HomeScreen() {
 
   const feed = useFeed();
   const collectionsOn = useFeatureFlag('featuredCollections');
+  const eventsOn = useFeatureFlag('events');
   const resetFeed = useResetFeed();
   const hidden = useHiddenFeedItems((s) => s.hidden);
   const [sheetItem, setSheetItem] = useState<FeedItem | null>(null);
 
   const rows = useMemo<Row[]>(() => {
-    const home: Row[] = data ? toHomeRows(data, { collections: collectionsOn }) : [];
+    const home: Row[] = data
+      ? toHomeRows(data, { collections: collectionsOn, events: eventsOn })
+      : [];
     if (!feed.enabled || (!feed.items.length && !feed.note)) return home;
     return [
       ...home,
@@ -211,7 +225,7 @@ export function HomeScreen() {
         caughtUp: feed.caughtUp,
       }),
     ];
-  }, [data, feed, hidden, collectionsOn]);
+  }, [data, feed, hidden, collectionsOn, eventsOn]);
 
   // One impression per card per visit: ids, kinds and positions only (no personal data).
   const seen = useRef(new Set<string>());

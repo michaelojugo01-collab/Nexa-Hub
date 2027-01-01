@@ -14,6 +14,8 @@ const icons = {
   restock: 'notifications-outline',
   report: 'flag-outline',
   campaign: 'megaphone-outline',
+  ticket: 'ticket-outline',
+  transfer: 'ticket-outline',
 } as const;
 
 /** A tab that needs an account, seen while looking around: what it is and one way in. */

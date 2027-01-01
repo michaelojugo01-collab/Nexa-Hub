@@ -16,6 +16,7 @@ import { copy as earningsCopy } from '@/features/earnings/copy';
 
 import { useFeatureFlag } from '@/lib/flags';
 
+import { ownerCopy as eventCopy } from '@/features/events/owner-copy';
 import { ownerCopy as campaignCopy } from '@/features/campaigns/owner-copy';
 import { copy as challengeCopy } from '@/features/challenges/copy';
 import { salesCopy } from '@/features/physical-sales/copy';
@@ -54,6 +55,7 @@ export function StoreGroups({ store }: Props) {
   const services = useFeatureFlag('services');
   const challenges = useFeatureFlag('challenges');
   const campaigns = useFeatureFlag('campaigns');
+  const events = useFeatureFlag('events');
   const rewards = useFeatureFlag('rewards');
   const reviews = useFeatureFlag('reviews');
   const badges = useFeatureFlag('sellerBadges');
@@ -96,6 +98,14 @@ export function StoreGroups({ store }: Props) {
           body: 'Sell several products together',
           href: '/seller/bundles',
           on: bundles,
+        },
+        {
+          id: 'events',
+          icon: 'calendar-outline',
+          title: eventCopy.title,
+          body: eventCopy.dashboardBody,
+          href: '/seller/events',
+          on: events,
         },
         {
           id: 'whatsapp',

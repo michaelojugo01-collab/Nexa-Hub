@@ -308,4 +308,28 @@ export const queryKeys = {
   reviewAnalytics: ['reviews', 'analytics'] as const,
   /** R11 badges. */
   myBadges: ['badges', 'mine'] as const,
+  /** R15 events. Prefix ['ticketing'] refreshes every guest read (not F11's events). */
+  eventsAll: ['ticketing'] as const,
+  eventOptions: ['ticketing', 'options'] as const,
+  eventSections: (state: string | null) => ['ticketing', 'home', state] as const,
+  events: (filters: string) => ['ticketing', 'list', filters] as const,
+  event: (id: string) => ['ticketing', 'one', id] as const,
+  ticketQuotes: (id: string) => ['ticketing', 'one', id, 'quote'] as const,
+  ticketQuote: (id: string, selection: string) =>
+    ['ticketing', 'one', id, 'quote', selection] as const,
+  ticketReservation: (id: string) => ['ticket-reservations', id] as const,
+  /** My tickets and transfers. */
+  myTicketsAll: ['tickets'] as const,
+  myTickets: (group: string) => ['tickets', 'list', group] as const,
+  myTicket: (id: string) => ['tickets', 'one', id] as const,
+  savedTickets: ['saved-tickets'] as const,
+  savedTicket: (id: string) => ['saved-tickets', id] as const,
+  ticketTransfersAll: ['ticket-transfers'] as const,
+  ticketTransfers: ['ticket-transfers', 'list'] as const,
+  ticketTransfer: (id: string) => ['ticket-transfers', 'one', id] as const,
+  /** The organiser's side. */
+  myEvents: ['my-events', 'list'] as const,
+  myEvent: (id: string) => ['my-events', 'one', id] as const,
+  eventPromoCodes: (id: string) => ['my-events', 'one', id, 'promo-codes'] as const,
+  campusGroups: ['my-events', 'groups'] as const,
 };

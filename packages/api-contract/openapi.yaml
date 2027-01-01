@@ -40092,7 +40092,7 @@ components:
 
     EventVenue:
       type: object
-      required: [name, address, landmark, city, stateSlug, stateName, mapUrl]
+      required: [name, address, landmark, city, stateSlug, stateName, fullAddress, mapUrl]
       properties:
         name:
           type: string
@@ -40105,6 +40105,9 @@ components:
         stateSlug:
           type: string
         stateName:
+          type: string
+        fullAddress:
+          description: The address, landmark, city and state in one line, as guests read it.
           type: string
         mapUrl:
           description: 'Opens the phone’s maps.'
@@ -41332,13 +41335,17 @@ components:
 
     PromoCode:
       type: object
-      required: [id, code, active, label, usedLabel, stateLabel, input]
+      required: [id, code, active, usable, label, usedLabel, stateLabel, input]
       properties:
         id:
           type: string
         code:
           type: string
         active:
+          description: The organiser's own switch.
+          type: boolean
+        usable:
+          description: On, not expired and not used up.
           type: boolean
         label:
           description: 'E.g. "10% off VIP".'

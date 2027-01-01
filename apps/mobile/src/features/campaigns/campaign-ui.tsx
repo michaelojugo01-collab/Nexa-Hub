@@ -2,34 +2,20 @@ import type {
   CampaignPlatform,
   CampaignState,
   CampaignSummary,
-  LegalDocumentSummary,
   SubmissionCheck,
   SubmissionState,
 } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { spacing } from '@nexa/ui';
-import { FlashList } from '@shopify/flash-list';
-import type { InfiniteData, UseInfiniteQueryResult, UseQueryResult } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { View } from 'react-native';
 
-import {
-  Badge,
-  Card,
-  ErrorState,
-  ListItem,
-  ProgressBar,
-  RefreshControl,
-  Skeleton,
-  Text,
-} from '@/components';
-import { DraftBanner } from '@/features/legal/DraftBanner';
-import { TickBox } from '@/features/legal/TickBox';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { Badge, ProgressBar, Text } from '@/components';
+import { DocumentsTick, Loaded, Notice, PagedList, Section } from '@/features/common/query-ui';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
+
+export { Loaded, Notice, PagedList, Section };
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type BadgeVariant = ComponentProps<typeof Badge>['variant'];
@@ -145,17 +131,6 @@ export function PostBadge({
   return <Badge label={label} {...POST_BADGE[state]} testID={testID} />;
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View className="gap-3">
-      <Text accessibilityRole="header" variant="heading" className="text-text">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
-
 /** "Most per post   ₦20,000" */
 export function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
   return (
@@ -178,34 +153,6 @@ export function Points({ points, icon }: { points: string[]; icon: IconName }) {
           <Text className="flex-1 text-body text-text">{p}</Text>
         </View>
       ))}
-    </View>
-  );
-}
-
-/** Something to notice: a refusal, a note from Nexa, a deadline. */
-export function Notice({
-  title,
-  body,
-  icon = 'information-circle-outline',
-  testID,
-}: {
-  title?: string;
-  body: string;
-  icon?: IconName;
-  testID: string;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View className="flex-row gap-3 rounded-md bg-surface-muted p-4" testID={testID}>
-      <Ionicons name={icon} size={20} color={colors.text} accessible={false} />
-      <View className="flex-1 gap-1">
-        {title ? (
-          <Text variant="label" className="text-text">
-            {title}
-          </Text>
-        ) : null}
-        <Text className="text-body-sm text-text">{body}</Text>
-      </View>
     </View>
   );
 }
@@ -249,135 +196,10 @@ export function Checks({ checks }: { checks: SubmissionCheck[] }) {
 }
 
 /** Campaign terms and the content licence: read each, then one tick (never pre-ticked). */
-export function CampaignDocuments({
-  documents,
-  ticked,
-  onTick,
-}: {
-  documents: LegalDocumentSummary[];
-  ticked: boolean;
-  onTick: (ticked: boolean) => void;
-}) {
-  return (
-    <View className="gap-4" testID="campaign-documents">
-      {documents.some((d) => d.draft) ? <DraftBanner testID="campaign-documents-draft" /> : null}
-      <Card flush className="px-4">
-        {documents.map((d, i) => (
-          <ListItem
-            key={d.id}
-            icon="document-text-outline"
-            title={d.title}
-            subtitle={copy.join.read(d.version)}
-            onPress={() =>
-              router.push({
-                pathname: '/legal/[id]',
-                params: { id: d.id, version: String(d.version) },
-              })
-            }
-            testID={`campaign-document-${d.id}`}
-            last={i === documents.length - 1}
-          />
-        ))}
-      </Card>
-      <TickBox
-        checked={ticked}
-        onChange={onTick}
-        label={copy.join.tick}
-        testID="campaign-documents-tick"
-      />
-    </View>
-  );
-}
-
-function Failed({ query, testID }: { query: UseQueryResult<unknown>; testID: string }) {
-  const offline = isOfflineError(query.error);
-  return (
-    <ErrorState
-      error={query.error}
-      variant={offline ? 'offline' : undefined}
-      message={errorMessage(query.error)}
-      onRetry={() => void query.refetch()}
-      retrying={query.isFetching}
-      testID={offline ? `${testID}-offline` : `${testID}-error`}
-    />
-  );
-}
-
-/** One thing from the server: its loading shape, error and offline states, then the content. */
-export function Loaded<T>({
-  query,
-  testID,
-  children,
-}: {
-  query: UseQueryResult<T>;
-  testID: string;
-  children: (data: T) => ReactNode;
-}) {
-  if (query.data !== undefined) return <>{children(query.data)}</>;
-  if (query.isError) return <Failed query={query} testID={testID} />;
-  return (
-    <View className="gap-5 py-5" testID={`${testID}-loading`} accessibilityLabel="Loading">
-      <Skeleton className="h-8 w-3/4" />
-      <Skeleton className="h-32 w-full rounded-lg" />
-      <Skeleton className="h-40 w-full rounded-lg" />
-    </View>
-  );
-}
-
-type Page<T> = { data: T[]; nextCursor: string | null };
-
-/** A paged list with every state. The server's order is kept as it is. */
-export function PagedList<T extends { id: string }>({
-  query,
-  header,
-  empty,
-  renderItem,
-  testID,
-}: {
-  query: UseInfiniteQueryResult<InfiniteData<Page<T>>, Error>;
-  header?: ReactElement;
-  empty: ReactElement;
-  renderItem: (item: T) => ReactElement;
-  testID: string;
-}) {
-  const [pulling, setPulling] = useState(false);
-  const items = query.data?.pages.flatMap((p) => p.data) ?? [];
-  return (
-    <FlashList<T>
-      testID={`${testID}-list`}
-      data={items}
-      keyExtractor={(i) => i.id}
-      ListHeaderComponent={header}
-      ListEmptyComponent={
-        query.isPending ? (
-          <View className="gap-3 px-5" testID={`${testID}-loading`} accessibilityLabel="Loading">
-            <Skeleton className="h-40 w-full rounded-lg" />
-            <Skeleton className="h-40 w-full rounded-lg" />
-          </View>
-        ) : query.isError ? (
-          <Failed query={query as unknown as UseQueryResult<unknown>} testID={testID} />
-        ) : (
-          empty
-        )
-      }
-      renderItem={({ item }) => renderItem(item)}
-      onEndReached={() => {
-        if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
-      }}
-      onEndReachedThreshold={0.5}
-      refreshControl={
-        <RefreshControl
-          refreshing={pulling}
-          onRefresh={async () => {
-            setPulling(true);
-            await query.refetch();
-            setPulling(false);
-          }}
-        />
-      }
-      contentContainerStyle={{ paddingBottom: spacing[6] }}
-    />
-  );
+export function CampaignDocuments(
+  props: Omit<ComponentProps<typeof DocumentsTick>, 'label' | 'testID'>,
+) {
+  return <DocumentsTick {...props} label={copy.join.tick} testID="campaign-documents" />;
 }
 
 /** Who pays: the creator, brand or Nexa behind a campaign. */

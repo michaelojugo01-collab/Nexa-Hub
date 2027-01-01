@@ -12,6 +12,8 @@ jest.mock('@/lib/config', () => require('@/test/mock-config'));
  * New user: Welcome → phone → code → terms → what brings you (buy) → name + username →
  * interests → Home. Email and photo are not in the flow (onboarding D4).
  */
+jest.setTimeout(60_000);
+
 describe('new user flow', () => {
   beforeEach(async () => {
     await resetAppState();

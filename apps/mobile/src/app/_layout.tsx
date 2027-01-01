@@ -106,6 +106,8 @@ export default function RootLayout() {
                   <Stack.Screen name="memberships" />
                   {/* R3: broadcast channels, read only (behind `broadcast`). */}
                   <Stack.Screen name="channels" />
+                  {/* R15: my tickets, checkout and sending one (behind `events`). */}
+                  <Stack.Screen name="tickets" />
                 </Stack.Protected>
                 {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
                 <Stack.Protected guard={!(signedIn && onboarding)}>
@@ -129,6 +131,9 @@ export default function RootLayout() {
                   <Stack.Screen name="leaderboards" />
                   {/* R14: Get paid to post (behind `campaigns`); guests can look, joining asks. */}
                   <Stack.Screen name="campaigns" />
+                  {/* R15: events are public; a ticket sent to you asks to sign in first. */}
+                  <Stack.Screen name="events" />
+                  <Stack.Screen name="ticket-transfers" />
                 </Stack.Protected>
                 {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
                 <Stack.Screen name="legal/[id]" />

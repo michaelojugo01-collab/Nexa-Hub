@@ -21,6 +21,8 @@ import {
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { copy as eventCopy } from '@/features/events/copy';
+import { MyTickets } from '@/features/events/MyTickets';
 import { copy as bundleCopy } from '@/features/bundles/copy';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useOnline } from '@/lib/use-online';
@@ -143,10 +145,11 @@ export function LibraryScreen() {
   const attention = useAttention();
   const subscriptions = useFeatureFlag('memberships');
   const services = useFeatureFlag('services');
-  const [tab, setTab] = useState<LibraryTab>('products');
+  const events = useFeatureFlag('events');
+  const [tab, setTab] = useState<LibraryTab | 'tickets'>('products');
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);
-  const library = useLibrary(tab, q, tab === 'products');
+  const library = useLibrary(tab === 'tickets' ? 'products' : tab, q, tab === 'products');
   const entrance = useEntrance(library.data !== undefined);
   const [sheetItem, setSheetItem] = useState<LibraryItem | null>(null);
   const [reportItem, setReportItem] = useState<LibraryItem | null>(null);
@@ -178,10 +181,14 @@ export function LibraryScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [library.isRefetchError]);
 
-  const tabs: { key: LibraryTab; label: string }[] = [
+  // Without network only what is kept on the phone: downloads, and R15's tickets for the door.
+  const tabs: { key: LibraryTab | 'tickets'; label: string }[] = [
     { key: 'products', label: 'Products' },
-    ...(subscriptions ? [{ key: 'subscriptions' as const, label: 'Subscriptions' }] : []),
-    ...(services ? [{ key: 'services' as const, label: 'Services' }] : []),
+    ...(events ? [{ key: 'tickets' as const, label: eventCopy.tickets.tab }] : []),
+    ...(subscriptions && !offline
+      ? [{ key: 'subscriptions' as const, label: 'Subscriptions' }]
+      : []),
+    ...(services && !offline ? [{ key: 'services' as const, label: 'Services' }] : []),
   ];
 
   function open(item: LibraryItem) {
@@ -273,62 +280,64 @@ export function LibraryScreen() {
         backTestID="library-back"
       />
 
-      {offline ? (
+      {offline && tab !== 'tickets' ? (
         <Text
           className="mx-5 mb-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted"
           testID="library-offline-banner">
           You’re offline. Showing what’s downloaded on this phone.
         </Text>
-      ) : (
-        <>
-          <MembershipAlerts compact className="px-5 pb-3" testID="library-membership-alerts" />
-          {tabs.length > 1 ? (
-            <View className="flex-row gap-2 px-5 pb-2" accessibilityRole="tablist">
-              {tabs.map((t) => (
-                <Pressable
-                  key={t.key}
-                  onPress={() => setTab(t.key)}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: tab === t.key }}
-                  testID={`library-tab-${t.key}`}
-                  className={
-                    tab === t.key
-                      ? 'rounded-full bg-primary px-5 py-2'
-                      : 'rounded-full bg-surface-muted px-5 py-2'
-                  }>
-                  <Text
-                    className={tab === t.key ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
-                    {t.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
-          {tab === 'products' ? (
-            <View className="px-5">
-              <AnnouncementCard screen="library" hold={attention === 'payment'} className="pb-3" />
-              <WaitingReviewPrompt className="pb-3" />
-            </View>
-          ) : null}
-          {tab === 'products' ? (
-            <View className="px-5 pb-2">
-              <Input
-                label="Search your library"
-                value={search}
-                onChangeText={setSearch}
-                placeholder="Title or seller"
-                returnKeyType="search"
-                autoCorrect={false}
-                testID="library-search"
-              />
-            </View>
-          ) : null}
-        </>
+      ) : null}
+      {offline ? null : (
+        <MembershipAlerts compact className="px-5 pb-3" testID="library-membership-alerts" />
       )}
+      {tabs.length > 1 ? (
+        <View className="flex-row gap-2 px-5 pb-2 pt-3" accessibilityRole="tablist">
+          {tabs.map((t) => (
+            <Pressable
+              key={t.key}
+              onPress={() => setTab(t.key)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t.key }}
+              testID={`library-tab-${t.key}`}
+              className={
+                tab === t.key
+                  ? 'rounded-full bg-primary px-5 py-2'
+                  : 'rounded-full bg-surface-muted px-5 py-2'
+              }>
+              <Text className={tab === t.key ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
+                {t.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {tab === 'products' && !offline ? (
+        <View className="px-5">
+          <AnnouncementCard screen="library" hold={attention === 'payment'} className="pb-3" />
+          <WaitingReviewPrompt className="pb-3" />
+        </View>
+      ) : null}
+      {tab === 'products' && !offline ? (
+        <View className="px-5 pb-2">
+          <Input
+            label="Search your library"
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Title or seller"
+            returnKeyType="search"
+            autoCorrect={false}
+            testID="library-search"
+          />
+        </View>
+      ) : null}
 
       {tab === 'subscriptions' && !offline ? (
         <View className="flex-1">
           <SubscriptionsList />
+        </View>
+      ) : tab === 'tickets' ? (
+        <View className="flex-1">
+          <MyTickets />
         </View>
       ) : tab === 'services' && !offline ? (
         <MyServiceOrders />
