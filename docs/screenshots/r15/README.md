@@ -1,11 +1,11 @@
 # R15 screenshots (events and tickets)
 
-Web build of the app in Chromium at 360 × 800, light and dark. Mock data; flags `events`, `eventTransfers` and
-`studentMarketplace` on. Guests: Chidi and Ngozi. Organisers: Adaeze, Amaka (first event) and Temi (campus group).
+Web build of the app in Chromium at 360 × 800, light and dark. Mock data; flags `events`, `eventTransfers`,
+`eventEarlyPayouts` and `studentMarketplace` on. The admin panel is 1280 × 800. Guests: Chidi and Ngozi. Organisers: Adaeze, Amaka (first event) and Temi (campus group).
 
 **Android is owed.** Expo's cloud simulator was tried on 2027-01-01 and isn't offered on this account yet. Check on a real phone: the
 ticket at full brightness and the screen staying on, the ticket in aeroplane mode after a restart, the calendar file, the photo
-picker, the share sheet, and the keyboard in the editor.
+picker, the share sheet, the keyboard in the editor, the scanner with its torch and sound, and check-in on two phones without network.
 
 **Look at these first:** 32 (the ticket), 16 to 19 (buying), 40 and 42 (sending), 60 to 67 (creating) and 71 (the organiser's money).
 

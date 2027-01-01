@@ -26,7 +26,7 @@ expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-b
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
 (only via `lib/haptics.ts`), expo-crypto (the device ID), expo-media-library (R12, add-only, Save to photos),
-expo-camera (R15 check-in, Part B), expo-brightness and expo-keep-awake (the ticket screen), @noble/ed25519 (signed tickets). Local native module:
+expo-camera (R15 check-in), expo-brightness and expo-keep-awake (the ticket screen), @noble/ed25519 (signed tickets). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
@@ -52,7 +52,7 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
 `docs/status.md` for what exists, what is dark behind flags and what is owed.
 
 - Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12
-  and R14 (all behind flags, off). R15 (events and tickets) Part A is built, waiting for review. R13 isn't built. The backend's plan and frame are
+  and R14 (all behind flags, off). R15 (events and tickets) is built on its branch, waiting for the owner's money review. R13 isn't built. The backend's plan and frame are
   ready (Phase 0: `docs/backend/`, `apps/api`); nothing in it is built yet, and every app starts on the mock.
 - **Never switch `campaigns` on** before its money and legal reviews. Money reviews still owed are in
   `docs/status.md` and `docs/launch-readiness.md`.
@@ -140,7 +140,8 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
 - Events and tickets (R15, `docs/r15-spec.md`): flags `events`, `eventTransfers`, `eventEarlyPayouts` (off = no trace). Prices, discounts, fees,
   totals, places left, promo codes and refunds are the server's (`packages/mocks/src/events/`; `no-event-maths.test.ts`). Places are held for
   15 minutes and never oversold. The QR token is signed by the server and its version goes up on every transfer. An online event's join link is
-  never in public data, pages or shares. Never switch Part A on without Part B.
+  never in public data, pages or shares; holders ask with `POST …/join`. Check-in (`features/events/door`): the offline list is encrypted on
+  the phone and deleted after the event; the server decides who was first. Early payouts never pass Nexa's reserve.
 - KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
   documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
   state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack

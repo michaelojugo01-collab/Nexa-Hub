@@ -4,13 +4,13 @@
 purpose ("What is deliberately left out", and Part 9 #11). The owner added this module and approved the plan (E1–E22) on
 2027-01-01. Everything here is **proposed**; every number is a **default, not final**.
 
-|               |                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------ |
-| **R15**       | Release: not scheduled · Built dark · Two parts, a review after Part A                           |
-| **Covers**    | In-person and online events; free, paid, early bird, promo code and table tickets; door check-in |
-| **Flags**     | `events` (main), `eventEarlyPayouts`, `eventTransfers` (both need the main one)                  |
-| **Also need** | Campus events: `studentMarketplace` (R7). Brand organisers: `brandAccounts` (R14)                |
-| **Builds on** | F3, F6, F7, F8, F9, F10, F11, F12, F13, R3, R5, R6, R7, R8, R11, R14                             |
+|               |                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| **R15**       | Release: not scheduled · Built dark, both parts, on the mocks · Waiting for the owner's money review |
+| **Covers**    | In-person and online events; free, paid, early bird, promo code and table tickets; door check-in     |
+| **Flags**     | `events` (main), `eventEarlyPayouts`, `eventTransfers` (both need the main one)                      |
+| **Also need** | Campus events: `studentMarketplace` (R7). Brand organisers: `brandAccounts` (R14)                    |
+| **Builds on** | F3, F6, F7, F8, F9, F10, F11, F12, F13, R3, R5, R6, R7, R8, R11, R14                                 |
 
 ## Goal
 
@@ -97,7 +97,7 @@ ticket paid ──> event proceeds (held)
   removed.
 - **A scan** checks the signature, the event, the version, then whether the ticket was used. A ticket bought after the download
   still passes: its signature is real. A newer version beats an older one.
-- **Syncing:** scans wait on the phone. Times are corrected to the server's clock. The earliest scan wins; the other is flagged.
+- **Syncing:** scans wait on the phone. The server's answer says when the phone should fetch a new pack (`wantPack`). Times are corrected to the server's clock. The earliest scan wins; the other is flagged.
 - **What no design removes:** two offline phones can both let one ticket in, which shows at the next sync. A phone can't know about a
   change made after its last sync. Ending transfers 1 hour before doors closes most of that gap, and the scanner asks for a new sync
   when its pack is older than the cut-off.
@@ -114,10 +114,13 @@ ticket paid ──> event proceeds (held)
   Part B: proceeds → seller available (early, or after the hold); proceeds and platform revenue → refunds. New account
   `event_reserve`: Nexa's own money, set aside to cover early payouts.
 - **Cancelled after an early payout:** buyers are refunded in full from (1) the money still held and Nexa's fee, (2) the organiser's
-  other earnings, (3) the reserve. What is missing becomes the organiser's debt (`seller_receivable`), taken from later earnings; no
+  other earnings, (3) the reserve. What the reserve paid becomes the organiser's debt, taken from later earnings; no
   new paid events until it is cleared. The server refuses an early payout that would take the total paid out early above the reserve.
 - **Signing keys:** one pair per event, made when it is published, private half in the server's secret store.
-- **Join link:** never in an event answer. Only `GET /v1/me/tickets/{id}/join-link`, for a holder, from 30 minutes before.
+- **The debt in the mock** is a record of what the reserve covered less what was taken back. The real ledger should use
+  `seller_receivable` (question L1 in `docs/backend/ledger-design.md`).
+- **Join link:** never in an event answer. Only `POST /v1/me/tickets/{id}/join`, for a holder, from 30 minutes before. It counts as
+  attending, so it isn't a GET.
 
 ## Rules
 
@@ -156,6 +159,8 @@ policies, full refunds on cancellation, free transfers without resale.
 - **Part A:** this card, contract, creation, Nexa review (Dev settings plays Nexa), event page, discovery, ticket types, checkout, My
   tickets, transfers. **Part B:** everything else.
 
+**As built:** both parts, `docs/decisions.md` 2027-01-01. Screens: `docs/screenshots/r15/`.
+
 ## Done when
 
 - Organisers of every kind can create, publish and run in-person and online events with every ticket option.
@@ -166,7 +171,7 @@ policies, full refunds on cancellation, free transfers without resale.
 
 ## Watch out for
 
-- **Don't switch on Part A alone:** it takes ticket money but can't refund it, pay it out or check anyone in.
+- **Don't switch it on with the mock's money rules unreviewed:** refunds, early payouts and settlement need the owner's review.
 - **The concert (Part 9 #11) needs real ticketing by March 1.** This module is screens and a pretend server; it can't sell a real
   ticket until the backend, D-01 and the money reviews are done.
 - **For the lawyer:** holding ticket money for weeks or months (D-01); the early payout reserve and debt; "No refunds" under consumer

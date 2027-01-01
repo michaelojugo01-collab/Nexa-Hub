@@ -3,7 +3,7 @@
 > **DRAFT: must be reviewed by the senior backend engineer and an accountant before any code**
 
 2026-12-23. Based on the spec (F6, F7, Part 6 to 8), the decisions log and the rules the mock follows today. Nothing here is
-built. Names of tables: `data-model.md`. Open questions are numbered L1 to L12 at the end; "D-xx" is `open-decisions.md`.
+built. Names of tables: `data-model.md`. Open questions are numbered L1 to L13 at the end; "D-xx" is `open-decisions.md`.
 
 ## 1. The rules of the ledger
 
@@ -34,6 +34,7 @@ or deleted, not even by the API's own database user; amounts are above zero; key
 | `payouts_clearing`  | credit | person   | A payout on its way to the bank                                  | Yes                  |
 | `campaign_escrow`   | credit | campaign | A campaign's budget                                              | Yes, per owner       |
 | `event_proceeds`    | credit | person   | Ticket money, held until after the event (R15, proposed)         | Yes                  |
+| `event_reserve`     | credit | Nexa     | Nexa's own money behind early payouts (R15, proposed)            | Yes                  |
 | `courier_payable`   | credit | Nexa     | Delivery money the buyer paid and a courier will bill            | **New**: see L2      |
 | `refunds`           | credit | Nexa     | Refunds decided, not yet confirmed by the provider               | Shown, not used      |
 | `platform_revenue`  | credit | Nexa     | Nexa's fees                                                      | Yes                  |
@@ -125,6 +126,22 @@ down, the seller's part is r minus that. The refund that completes P takes whate
 
 Nexa may only move out what is its own: never more than `payments_clearing` less everything owed to people. The panel should show
 that number, and no one should be able to go past it.
+
+### Events (R15, proposed)
+
+| Event                                                        | Debit                                     | Credit                                   |
+| ------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------- |
+| Ticket order paid                                            | `payments_clearing` P                     | `event_proceeds` N, `platform_revenue` F |
+| Refund by policy, or the event is cancelled                  | `event_proceeds` N, `platform_revenue` F  | `refunds` P, then the refund as above    |
+| Early payout E approved                                      | `event_proceeds` E                        | `seller_available` E                     |
+| Settled, 48 hours after the end                              | `event_proceeds`, what is left            | `seller_available`                       |
+| Nexa sets money aside (made smaller: the other way round)    | `marketing_budget`                        | `event_reserve`                          |
+| Cancelled after an early payout: their money doesn't cover E | `event_reserve`, the missing part         | `seller_available`, the same             |
+| They earn again                                              | `seller_available`, what they owe at most | `event_reserve`                          |
+
+**The promise: a buyer of a cancelled event always gets everything back.** An early payout is refused when everything paid early and not
+settled, with it, would pass the reserve. The mock keeps the debt as covered less paid back; here it belongs in `seller_receivable`
+(L1), opposite a reserve that is really smaller.
 
 ### Campaigns (R14)
 
@@ -268,20 +285,21 @@ kobo.
 
 ## 9. Questions for the review
 
-| ID  | Question                                                                                                                                                                      | My suggestion                                                                    | Who                  |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------- |
-| L1  | The mock lets "available" go below zero after a refund of paid-out money. The spec says it never may. Use `seller_receivable`? The app keeps showing one figure, the server's | Yes                                                                              | Engineer, accountant |
-| L2  | The mock counts the courier's money as Nexa's fee. Use `courier_payable`, and show the seller a separate "Courier" line?                                                      | Yes. The line needs one new field in the contract                                | Owner, accountant    |
-| L3  | The provider's charge isn't counted anywhere yet (D-10)                                                                                                                       | Post it from day one, whoever pays                                               | Owner, accountant    |
-| L4  | The seller sent a wrong item and a courier was paid. Who loses that money?                                                                                                    | The seller, if it was their fault (R5-5 says the buyer gets it back)             | Owner                |
-| L5  | Should an open refund request stop the 3-day hold from ending? Today only a bank dispute does                                                                                 | Yes, together with D-14                                                          | Owner                |
-| L6  | At what difference do payouts stop by themselves?                                                                                                                             | Any difference is an alarm; above ₦10,000 they stop                              | Owner, engineer      |
-| L7  | Is the fee income on the day of payment, or when the sale can no longer be refunded?                                                                                          | The accountant's answer. A second account, "fee not yet earned", would handle it | Accountant           |
-| L8  | Physical orders wait in `seller_pending`, services in `escrow_hold`. Make them the same?                                                                                      | Leave: each works, and the seller sees the right words                           | Engineer             |
-| L9  | Whose money is in `marketing_budget`? Nexa must really have it with the provider before it is given away                                                                      | Refuse an airdrop when Nexa's own share can't cover it                           | Owner, accountant    |
-| L10 | Someone owes money and never sells again. When is it written off?                                                                                                             | After 12 months, two people                                                      | Owner, accountant    |
-| L11 | Payment by bank transfer of a wrong amount                                                                                                                                    | Too little or too much: nothing is delivered, all of it goes back                | Engineer, provider   |
-| L12 | How long must entries be kept, also after an account is deleted (D-47)?                                                                                                       | Keep; replace the person's name with a code                                      | Lawyer, accountant   |
+| ID  | Question                                                                                                                                                                      | My suggestion                                                                          | Who                  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------- |
+| L1  | The mock lets "available" go below zero after a refund of paid-out money. The spec says it never may. Use `seller_receivable`? The app keeps showing one figure, the server's | Yes                                                                                    | Engineer, accountant |
+| L2  | The mock counts the courier's money as Nexa's fee. Use `courier_payable`, and show the seller a separate "Courier" line?                                                      | Yes. The line needs one new field in the contract                                      | Owner, accountant    |
+| L3  | The provider's charge isn't counted anywhere yet (D-10)                                                                                                                       | Post it from day one, whoever pays                                                     | Owner, accountant    |
+| L4  | The seller sent a wrong item and a courier was paid. Who loses that money?                                                                                                    | The seller, if it was their fault (R5-5 says the buyer gets it back)                   | Owner                |
+| L5  | Should an open refund request stop the 3-day hold from ending? Today only a bank dispute does                                                                                 | Yes, together with D-14                                                                | Owner                |
+| L6  | At what difference do payouts stop by themselves?                                                                                                                             | Any difference is an alarm; above ₦10,000 they stop                                    | Owner, engineer      |
+| L7  | Is the fee income on the day of payment, or when the sale can no longer be refunded?                                                                                          | The accountant's answer. A second account, "fee not yet earned", would handle it       | Accountant           |
+| L8  | Physical orders wait in `seller_pending`, services in `escrow_hold`. Make them the same?                                                                                      | Leave: each works, and the seller sees the right words                                 | Engineer             |
+| L9  | Whose money is in `marketing_budget`? Nexa must really have it with the provider before it is given away                                                                      | Refuse an airdrop when Nexa's own share can't cover it                                 | Owner, accountant    |
+| L10 | Someone owes money and never sells again. When is it written off?                                                                                                             | After 12 months, two people                                                            | Owner, accountant    |
+| L11 | Payment by bank transfer of a wrong amount                                                                                                                                    | Too little or too much: nothing is delivered, all of it goes back                      | Engineer, provider   |
+| L12 | How long must entries be kept, also after an account is deleted (D-47)?                                                                                                       | Keep; replace the person's name with a code                                            | Lawyer, accountant   |
+| L13 | R15: is the event reserve a cost when it is set aside, or only when it is used? And may it come from `marketing_budget`, as in the mock?                                      | Set aside from Nexa's own money in `nexa_bank`; a cost only when a debt is written off | Owner, accountant    |
 
 ## Sign-off
 

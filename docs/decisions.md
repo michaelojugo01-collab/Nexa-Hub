@@ -32,6 +32,28 @@ default, not final) and the lawyer's list. Built dark behind `events`, `eventEar
 - **One shared fix:** a button that had just become usable could stay grey in the browser (`PressableScale`).
 - **Tests that depend on today's date** (R8, R11, R12) run on a fixed December day: `@nexa/mocks/late-december`.
 
+**Part B as built (owner: "Approved move on to part b"; waiting for the owner's review, money included):**
+
+- **Refunds** give back the whole order, once. A cancelled event refunds everyone, Nexa's fee too. An order with an open bank dispute
+  is skipped: the bank decides it.
+- **Only Nexa can cancel once an event has started.** A new date must be at least 48 hours away. A new name or place waits for Nexa, and
+  a new place opens refunds.
+- **Early payouts:** E2's limits, ₦1,000 at least, and only as far as Nexa's reserve covers everything paid early or still waiting. Above
+  ₦200,000 two different admins approve, and the server checks the limits again at the second one.
+- **Cancelled after an early payout:** money still held, then the organiser's other earnings, then the reserve. The reserve's part
+  is their debt, taken from later earnings, and they can't sell paid tickets until it is cleared.
+- **Settling** 48 hours after the end, unless a problem or a bank dispute is open. A paid in-person event with no check-ins waits
+  for an admin.
+- **At the door:** check-in opens 6 hours before doors; the guest list and syncing end 24 hours after the event. The earliest scan wins,
+  also when it arrives later, and the other is shown to the organiser and Nexa. A code that isn't real never shows a guest's name.
+- **Helpers** see names and tickets to check, never money, answers or contacts. Contacts show only where a guest ticked sharing.
+- **Messages to guests:** 3 a day, and guests can't answer. The organiser's reviews come from checked-in guests, for 14 days.
+- **The join link** is asked for with `POST …/join`, since joining counts as attending. Public answers, pages and the sitemap never
+  hold it (tests check).
+- **Web:** `/events/{slug}` and `/ticket-transfers/{id}`. The second names nobody.
+- **Admin:** Events (to decide, early payouts, tickets let in twice, organisers), event problems in Disputes, Nexa's own events. The
+  reserve is changed by a super-admin.
+
 ## 2026-12-23 — Backend Phase 0, Part B (owner: "Approved", after the Part A report)
 
 The frame of the backend. No business logic, no money code, no provider.
