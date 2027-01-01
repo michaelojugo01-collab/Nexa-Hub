@@ -6,7 +6,12 @@ packages:
 overrides:
   cross-spawn@7: ^7.1.1
   effect@3: ^3.22.1
+  js-yaml@3: ^3.15.3
+  js-yaml@4: ^4.3.3
   mysql2@3: ^3.25.0
+  node-forge@1: ^1.5.0
+  ws@7: ^7.5.16
+  ws@8: ^8.23.4
 
 # Known holes that can't reach us, each with its reason. Look at this list again at every launch check.
 auditConfig:
