@@ -53,8 +53,8 @@ export function UpdatesRow({ ticket: t }: { ticket: EventTicket }) {
     <Card flush className="px-4">
       <ListItem
         icon="megaphone-outline"
-        title={t.updates.latest.title}
-        subtitle={words.updates}
+        title={words.updates}
+        subtitle={t.updates.latest.message}
         onPress={() =>
           router.push({ pathname: '/events/[id]/updates', params: { id: t.event.id } })
         }

@@ -719,7 +719,7 @@ export class EventPartB {
       label: open
         ? r
           ? `You can change it until ${dayLabel(this.end(e) + RULES.reviewDays * DAY)}.`
-          : 'How was it? Your review helps other people choose.'
+          : 'Your review helps other people choose.'
         : null,
       mine: r ? this.reviewView(r, t.holderName) : null,
     };
@@ -1307,7 +1307,8 @@ export class EventPartB {
   }
   private resultView(s: ScanRecord): DoorScanResult {
     const t = this.db.tickets[s.ticketId];
-    const same = t && t.eventId === s.eventId;
+    // A copied or made-up code never tells who the real guest is.
+    const same = t && t.eventId === s.eventId && s.outcome !== 'invalid';
     const first = this.scansOf(s.eventId).find(
       (x) => x.ticketId === s.ticketId && x.outcome === 'valid',
     );

@@ -76,6 +76,13 @@ export default function SellerLayout() {
       <Stack.Screen name="events/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="events/[id]/edit" options={{ headerShown: false }} />
       <Stack.Screen name="events/[id]/promo-codes" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/details" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/date" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/cancel" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/money" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/guests" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/messages" options={{ headerShown: false }} />
+      <Stack.Screen name="events/[id]/helpers" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/results" options={{ headerShown: false }} />

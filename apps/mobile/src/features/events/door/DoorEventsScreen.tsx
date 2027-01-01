@@ -37,9 +37,9 @@ export function DoorEventsScreen() {
                       <Text variant="label" className="text-text" numberOfLines={2}>
                         {e.title}
                       </Text>
-                      <IconLine icon="calendar-outline" text={e.whenLabel} />
+                      <IconLine icon="calendar-outline" text={e.whenLabel} lines={2} />
                       <IconLine icon="location-outline" text={e.placeLabel} />
-                      <IconLine icon="time-outline" text={e.label} lines={2} />
+                      <IconLine icon="time-outline" text={e.label} lines={3} />
                       <View className="flex-row pt-1">
                         <Badge label={e.roleLabel} variant="neutral" icon="person" />
                       </View>

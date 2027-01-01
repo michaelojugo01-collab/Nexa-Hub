@@ -129,3 +129,25 @@ it('search rows keep the 20-point edge of the product cards under them', () => {
   );
   expect(offenders).toEqual([]);
 });
+
+describe('one header per screen', () => {
+  // seller/_layout.tsx shows the native header unless a route says otherwise, so a screen with its
+  // own ScreenHeader has to be listed there, or it gets two.
+  it('lists every seller screen that draws its own header', () => {
+    const routes = join(SRC, 'app/seller');
+    const layout = readFileSync(join(routes, '_layout.tsx'), 'utf8');
+    const twice = files(routes)
+      .filter((f) => !f.endsWith('_layout.tsx'))
+      .filter((f) => !layout.includes(`name="${relative(routes, f).slice(0, -4)}"`))
+      .filter((f) => {
+        const from = readFileSync(f, 'utf8').matchAll(/from '@\/(features\/[^']+)'/g);
+        return [...from].some(([, file]) =>
+          sources.some(
+            (x) => x === join(SRC, `${file}.tsx`) && /<ScreenHeader/.test(readFileSync(x, 'utf8')),
+          ),
+        );
+      })
+      .map((f) => relative(routes, f));
+    expect(twice).toEqual([]);
+  });
+});

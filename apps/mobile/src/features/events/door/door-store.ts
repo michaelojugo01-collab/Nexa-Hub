@@ -68,8 +68,14 @@ function patch(id: string, change: Partial<Door>) {
 }
 export const useDoor = (id: string): Door => useDoorStore((s) => s.doors[id]) ?? EMPTY;
 
+/** Nigerian time, as on every other screen, whatever the phone is set to. */
 export const clock = (ms: number) =>
-  new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  new Date(ms).toLocaleTimeString('en-NG', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Africa/Lagos',
+  });
 
 /** Transfers ended after this list was made: some names and codes in it may be old. */
 export const isStale = (d: Door) => {
@@ -213,8 +219,10 @@ const noAnswer = (error: unknown) =>
 export async function checkTicket(id: string, input: DoorInput): Promise<DoorResult> {
   await loadDoor(id);
   const code = 'text' in input ? readCode(input.text) : null;
-  if ('text' in input && !code) return notOurs();
-  if (code && code.eventId !== id) return otherEvent();
+  // Nobody needs to be asked about these, with or without network.
+  const offline = !onlineManager.isOnline();
+  if ('text' in input && !code) return { ...notOurs(), offline };
+  if (code && code.eventId !== id) return { ...otherEvent(), offline };
   const ticketId = code ? code.ticketId : (input as { ticketId: string }).ticketId;
   const listed = doorOf(id).pack?.tickets.find((t) => t.id === ticketId);
   const at = Date.now();

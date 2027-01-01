@@ -111,7 +111,7 @@ function Details({ event: e }: { event: MyEvent }) {
           />
         ) : door?.open ? (
           <Button label={words.checkIn} fullWidth onPress={check} testID="my-event-door" />
-        ) : open ? (
+        ) : open && e.state !== 'cancelled' ? (
           <Button label={words.share} fullWidth onPress={share} testID="my-event-share" />
         ) : undefined
       }>

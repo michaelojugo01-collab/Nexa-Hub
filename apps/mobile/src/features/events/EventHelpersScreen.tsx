@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -113,19 +112,17 @@ function Helpers({ id, helpers }: { id: string; helpers: EventStaffMember[] }) {
           {helpers.map((h, i) => (
             <ListItem
               key={h.id}
-              icon="person-outline"
+              icon={h.waiting ? 'time-outline' : 'person-outline'}
+              fullText
               title={h.username ? `${h.name} (@${h.username})` : h.name}
               subtitle={h.label}
               right={
-                <View className="flex-row items-center">
-                  {h.waiting ? <Badge label={words.waiting} variant="warning" icon="time" /> : null}
-                  <IconButton
-                    icon="close"
-                    accessibilityLabel={words.remove(h.name)}
-                    onPress={() => setLeaving(h)}
-                    testID={`helper-${h.id}-remove`}
-                  />
-                </View>
+                <IconButton
+                  icon="close"
+                  accessibilityLabel={words.remove(h.name)}
+                  onPress={() => setLeaving(h)}
+                  testID={`helper-${h.id}-remove`}
+                />
               }
               last={i === helpers.length - 1}
               testID={`helper-${h.id}`}

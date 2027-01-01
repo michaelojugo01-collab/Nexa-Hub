@@ -234,7 +234,6 @@ export const ownerCopy = {
     removeBody: 'They can’t check tickets any more. Their phone deletes the guest list.',
     removeConfirm: 'Remove',
     keep: 'Keep',
-    waiting: 'Waiting',
     emptyTitle: 'No helpers yet',
     emptyBody: 'You can always check tickets yourself.',
   },

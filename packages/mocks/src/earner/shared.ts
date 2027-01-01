@@ -10,7 +10,8 @@ export const err = (status: number, code: string, message: string): MockResult<n
 });
 export const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 export const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
-export const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`;
+export const naira = (kobo: number) =>
+  `${kobo < 0 ? '-' : ''}₦${(Math.abs(kobo) / 100).toLocaleString('en-NG')}`;
 export const iso = (ms: number) => new Date(ms).toISOString();
 export const DAY = 86_400_000;
 

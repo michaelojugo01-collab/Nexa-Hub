@@ -42,8 +42,8 @@ export function ResultView({ result: r, onNext }: { result: DoorResult; onNext: 
   }, [r]);
   return (
     <View className={`absolute inset-0 ${look.fill}`} testID={`door-result-${r.outcome}`}>
-      <SafeAreaView className="flex-1 px-5 py-4">
-        <View className="flex-1 items-center justify-center gap-3">
+      <SafeAreaView className="flex-1">
+        <View className="flex-1 items-center justify-center gap-3 px-5">
           <Ionicons
             name={look.icon}
             size={spacing[32]}
@@ -74,7 +74,7 @@ export function ResultView({ result: r, onNext }: { result: DoorResult; onNext: 
             {r.message}
           </Text>
         </View>
-        <View className="gap-3">
+        <View className="gap-3 px-5 pb-4">
           {r.offline ? (
             <Text
               className="text-center text-caption text-text-inverse"
@@ -82,14 +82,16 @@ export function ResultView({ result: r, onNext }: { result: DoorResult; onNext: 
               {words.offline}
             </Text>
           ) : null}
-          <Button
-            label={words.next}
-            variant="secondary"
-            fullWidth
-            onPress={onNext}
-            className="bg-surface"
-            testID="door-result-next"
-          />
+          {/* The button's own fill is see-through: this keeps its words readable on any colour. */}
+          <View className="rounded-full bg-surface">
+            <Button
+              label={words.next}
+              variant="ghost"
+              fullWidth
+              onPress={onNext}
+              testID="door-result-next"
+            />
+          </View>
         </View>
       </SafeAreaView>
     </View>
