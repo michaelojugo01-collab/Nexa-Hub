@@ -70,7 +70,7 @@ that replaces it.
 
 ## Mock or real, part by part
 
-The contract is cut in 18 parts (`packages/api-contract/src/modules.ts`). Each is answered by the mock or by the real API. **Every part starts on
+The contract is cut in 19 parts (`packages/api-contract/src/modules.ts`). Each is answered by the mock or by the real API. **Every part starts on
 the mock.** Parts that share IDs or money are one switch: "accounts" is sign-in, profiles and stores; "money" is orders, earnings and refunds.
 
 | Where     | Switch it                                                      | Start with some parts on                      | The real API's address                                                         |

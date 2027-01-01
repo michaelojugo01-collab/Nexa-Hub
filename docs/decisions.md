@@ -19,6 +19,19 @@ default, not final) and the lawyer's list. Built dark behind `events`, `eventEar
 - **Libraries approved:** `expo-camera`, `@noble/ed25519`, `expo-brightness`, `expo-keep-awake`. Encryption (`expo-crypto`) and sound
   (`expo-audio`) are already here; adding to a calendar needs no library.
 
+**Part A as built (waiting for the owner's review):**
+
+- **Addresses:** `/v1/ticketing/…`, because `/v1/events` is already the behaviour events of F11. The organiser's side is `/v1/me/events`.
+- **A place is held when the buyer continues** (15 minutes). Paid tickets are an order (type `ticket`); free ones are not. A failed
+  payment gives the places back; "Pay again" takes them again only inside the same 15 minutes.
+- **Ticket money waits in `event_proceeds`** ("Paid after the event"). It isn't in seller analytics, Earner levels or R8 pay.
+- **Sending:** the sender's code stops at once. Taken back, declined or expired: they get a new code. Accepted: a new ticket.
+- **A published event can only be paused or get promo codes.** Changing its date or place is Part B, with refunds.
+- **Tickets are kept in the phone's secure storage** for a door without network, and removed on sign-out.
+- **Times are short** ("6 pm to 10 pm") and the server writes the whole address (`fullAddress`) and whether a code still works (`usable`).
+- **One shared fix:** a button that had just become usable could stay grey in the browser (`PressableScale`).
+- **Tests that depend on today's date** (R8, R11, R12) run on a fixed December day: `@nexa/mocks/late-december`.
+
 ## 2026-12-23 — Backend Phase 0, Part B (owner: "Approved", after the Part A report)
 
 The frame of the backend. No business logic, no money code, no provider.

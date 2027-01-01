@@ -25,7 +25,8 @@ expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-q
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
-(only via `lib/haptics.ts`), expo-crypto (the device ID), expo-media-library (R12, add-only, Save to photos). Local native module:
+(only via `lib/haptics.ts`), expo-crypto (the device ID), expo-media-library (R12, add-only, Save to photos),
+expo-camera (R15 check-in, Part B), expo-brightness and expo-keep-awake (the ticket screen), @noble/ed25519 (signed tickets). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
@@ -51,7 +52,7 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
 `docs/status.md` for what exists, what is dark behind flags and what is owed.
 
 - Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12
-  and R14 (all behind flags, off). R13 isn't built. The backend's plan and frame are
+  and R14 (all behind flags, off). R15 (events and tickets) Part A is built, waiting for review. R13 isn't built. The backend's plan and frame are
   ready (Phase 0: `docs/backend/`, `apps/api`); nothing in it is built yet, and every app starts on the mock.
 - **Never switch `campaigns` on** before its money and legal reviews. Money reviews still owed are in
   `docs/status.md` and `docs/launch-readiness.md`.
@@ -136,6 +137,10 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
   share. A refused code never blocks sign-up. Demo data only with `seedReferrals`.
   Buyers with R8 pay get Earnings, payouts and identity checks too: the server decides
   (`mayBePaid`), the app asks through `usePayAccess()`; never gate these on `isSeller`.
+- Events and tickets (R15, `docs/r15-spec.md`): flags `events`, `eventTransfers`, `eventEarlyPayouts` (off = no trace). Prices, discounts, fees,
+  totals, places left, promo codes and refunds are the server's (`packages/mocks/src/events/`; `no-event-maths.test.ts`). Places are held for
+  15 minutes and never oversold. The QR token is signed by the server and its version goes up on every transfer. An online event's join link is
+  never in public data, pages or shares. Never switch Part A on without Part B.
 - KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
   documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
   state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack
@@ -199,7 +204,7 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
 - A module never touches another module's tables. Providers sit behind one interface each, with a pretend version for tests.
 - Stubs refuse (`STUBS`, 501), and production doesn't start while one is left. Never make a stub let things through.
 - Sample data never has ledger entries, balances or payments. `api:reset` runs only against this machine.
-- **Mock or real:** 18 parts in `packages/api-contract/src/modules.ts` (a test covers every path; a new path may need a rule there). App: Dev
+- **Mock or real:** 19 parts in `packages/api-contract/src/modules.ts` (a test covers every path; a new path may need a rule there). App: Dev
   settings; panel: the MOCK badge; website: `REAL_MODULES`. All start on the mock. Production builds are always real: never weaken those checks.
 
 ## Design rules (UI/UX polish, 2026-12; lint and tests enforce the starred ones)

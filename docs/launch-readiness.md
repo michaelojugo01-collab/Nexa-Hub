@@ -60,9 +60,9 @@ Last updated: 2026-12-23. What exists in the app: `docs/status.md`.
 | 13  | App Store and Play Store listings approved                                                                       | Owner         | Not started                                                                                    | Both listings live (Play may need a 14-day closed test first, see Part 9)    |
 | 14  | Monitoring and alerts on payments, payouts, errors and uptime, with someone on call                              | Backend/Ops   | Not started                                                                                    | Alerts fire in a drill and reach the on-call person                          |
 
-### Before each release module goes on (R1 to R12, R14)
+### Before each release module goes on (R1 to R12, R14, R15)
 
-All are built against the mocks, merged to the default branch and off. Each also needs its endpoints in the real
+All are built against the mocks and off; all but R15 are merged to the default branch. Each also needs its endpoints in the real
 backend and a look on real phones. The flag names and details are in `docs/status.md`.
 
 | Module                                  | Still needed before its flags go on                                                                               | Owner         |
@@ -79,6 +79,7 @@ backend and a look on real phones. The flag names and details are in `docs/statu
 | R10 feed, boards, collections           | The speed rules below; feed weights and "Sponsored" decided                                                       | Backend/Owner |
 | R11 reviews and badges                  | Owner's review                                                                                                    | Owner         |
 | R12 earner levels, challenges, airdrops | Money review; a new development build (expo-media-library)                                                        | Owner         |
+| R15 events and tickets                  | **Keep off**: Part B (refunds, check-in, payouts), money and legal reviews, and D-01                              | Owner/Lawyer  |
 | R14 campaigns                           | **Keep off** until the money and legal reviews are done                                                           | Owner/Lawyer  |
 
 ### Before physical products go on (R4, `physicalProducts`)

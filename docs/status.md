@@ -103,6 +103,13 @@ money but can't pay out or refund. **Merged to the default branch on the owner's
 admin Campaigns section) built dark** too, and joined with R7: under-18s can
 post and earn but aren't paid out (`payNote`), campaigns can be limited to campuses. Keep `campaigns` off
 until the money and legal reviews are done. Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list).
+**R15 (events and tickets, not in the spec PDF; card `docs/r15-spec.md`) Part A built dark** behind `events` (`eventTransfers` for sending
+tickets, `eventEarlyPayouts` reserved for Part B): creating events and Nexa's review (played by Dev settings), event pages, discovery,
+ticket types, early prices, promo codes, tables, checkout with held places, tickets with a signed QR that open offline, sending a
+ticket, campus groups. `docs/decisions.md` 2027-01-01 (R15); server in `packages/mocks/src/events/`, app in `features/events/`.
+**Never switch Part A on alone**: it takes money but can't refund it or check anyone in. **On the working branch, waiting for the
+owner's review, money included.** Needs a new development build (expo-camera, expo-brightness, expo-keep-awake). Owed: Part B, and
+the app on Android (`docs/screenshots/r15/README.md` has the list).
 **R7 (student marketplace: campuses, student verification by school email or ID, badge, campus
 services, campus pickup and hostel delivery, under-18 payout block, admin student checks,
 campuses and campus words) built dark** behind `studentMarketplace` (`docs/decisions.md`

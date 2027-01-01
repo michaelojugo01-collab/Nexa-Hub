@@ -33,6 +33,7 @@ or deleted, not even by the API's own database user; amounts are above zero; key
 | `referral_payable`  | credit | person   | Referral pay that isn't due yet, or under review                 | Yes                  |
 | `payouts_clearing`  | credit | person   | A payout on its way to the bank                                  | Yes                  |
 | `campaign_escrow`   | credit | campaign | A campaign's budget                                              | Yes, per owner       |
+| `event_proceeds`    | credit | person   | Ticket money, held until after the event (R15, proposed)         | Yes                  |
 | `courier_payable`   | credit | Nexa     | Delivery money the buyer paid and a courier will bill            | **New**: see L2      |
 | `refunds`           | credit | Nexa     | Refunds decided, not yet confirmed by the provider               | Shown, not used      |
 | `platform_revenue`  | credit | Nexa     | Nexa's fees                                                      | Yes                  |
