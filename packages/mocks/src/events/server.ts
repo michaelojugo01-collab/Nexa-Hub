@@ -246,6 +246,7 @@ type Db = {
   trust: Record<string, TrustRecord>;
   reserveVersion: number;
   seeded: boolean;
+  earlySeeded?: boolean;
   seq: number;
 };
 type Options = {
@@ -522,9 +523,18 @@ export class MockEventServer {
     await this.partB.tick(now);
     await this.remind(now);
     this.notify = notify;
-    const big = db.events.evt_fx_summit!;
-    const room = this.options.flagOn('eventEarlyPayouts') ? await this.partB.earlyRoom(big) : null;
-    if (room?.kobo)
+    await this.persist();
+  }
+
+  /** The sample early payout that waits for two people, once the flag is on (now or later). */
+  private async seedEarly() {
+    const { db } = this;
+    const big = db.events.evt_fx_summit;
+    if (db.earlySeeded || this.seeding || !db.seeded || !this.options.flagOn('eventEarlyPayouts'))
+      return;
+    db.earlySeeded = true;
+    const room = big ? await this.partB.earlyRoom(big) : null;
+    if (big && room?.kobo)
       db.earlyPayouts.epo_fx_1 = {
         id: 'epo_fx_1',
         eventId: big.id,
@@ -532,7 +542,7 @@ export class MockEventServer {
         amountKobo: room.kobo,
         state: 'waiting',
         approvals: [],
-        requestedAt: now - 5 * HOUR,
+        requestedAt: this.now() - 5 * HOUR,
         version: 1,
       };
     await this.persist();
@@ -757,6 +767,7 @@ export class MockEventServer {
     if (!this.on()) return;
     await this.ensureLoaded();
     await this.seed();
+    await this.seedEarly();
     this.ticking ??= this.tickOnce().finally(() => {
       this.ticking = null;
     });

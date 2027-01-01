@@ -306,7 +306,10 @@ function Money({ event: e }: { event: AdminEvent }) {
         {row('Organiser’s share', money(e.net), 'event-net')}
         {row('Held for now', money(e.held), 'event-held')}
         {row('Paid early', money(e.early), 'event-early')}
-        {row('Paid out', money(e.statement.paid))}
+        {row(
+          e.statement.state === 'settled' ? 'Paid out' : 'To pay out if nothing changes',
+          money(e.statement.paid),
+        )}
         {e.statement.releasesAt
           ? row('Paid out from', formatDateTime(e.statement.releasesAt))
           : null}

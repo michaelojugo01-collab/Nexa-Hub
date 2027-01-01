@@ -1,4 +1,4 @@
-# R15 screenshots (events and tickets, Part A)
+# R15 screenshots (events and tickets)
 
 Web build of the app in Chromium at 360 × 800, light and dark. Mock data; flags `events`, `eventTransfers` and
 `studentMarketplace` on. Guests: Chidi and Ngozi. Organisers: Adaeze, Amaka (first event) and Temi (campus group).
@@ -8,6 +8,8 @@ ticket at full brightness and the screen staying on, the ticket in aeroplane mod
 picker, the share sheet, and the keyboard in the editor.
 
 **Look at these first:** 32 (the ticket), 16 to 19 (buying), 40 and 42 (sending), 60 to 67 (creating) and 71 (the organiser's money).
+
+**Part B, look at these first:** 156 to 159 and 166 (the door), 123 to 127 (event money), 137 (cancelling) and 201 to 203 (two people approve).
 
 ## Finding an event
 
@@ -121,3 +123,100 @@ picker, the share sheet, and the keyboard in the editor.
 | ![80-campus-group-sent](80-campus-group-sent-light.png)           | ![80-campus-group-sent, dark](80-campus-group-sent-dark.png)           | **80-campus-group-sent** Registered: checked with its first event.             |
 | ![81-delete-draft](81-delete-draft-light.png)                     | ![81-delete-draft, dark](81-delete-draft-dark.png)                     | **81-delete-draft** Deleting a draft.                                          |
 | ![82-dev-tools](82-dev-tools-light.png)                           | ![82-dev-tools, dark](82-dev-tools-dark.png)                           | **82-dev-tools** Dev settings: playing Nexa.                                   |
+
+## After buying (Part B)
+
+| Light                                                       | Dark                                                             | What it shows                                                         |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------- |
+| ![100-ticket-refund-row](100-ticket-refund-row-light.png)   | ![100-ticket-refund-row, dark](100-ticket-refund-row-dark.png)   | **100-ticket-refund-row** Ticket: until when the money can come back. |
+| ![101-refund-sheet](101-refund-sheet-light.png)             | ![101-refund-sheet, dark](101-refund-sheet-dark.png)             | **101-refund-sheet** The whole order is refunded together.            |
+| ![102-ticket-refunded](102-ticket-refunded-light.png)       | ![102-ticket-refunded, dark](102-ticket-refunded-dark.png)       | **102-ticket-refunded** Refunded: the code is gone.                   |
+| ![103-join-too-early](103-join-too-early-light.png)         | ![103-join-too-early, dark](103-join-too-early-dark.png)         | **103-join-too-early** Online event: when the link opens.             |
+| ![104-join-now](104-join-now-light.png)                     | ![104-join-now, dark](104-join-now-dark.png)                     | **104-join-now** Online event: open now, for the holder only.         |
+| ![105-ticket-after-event](105-ticket-after-event-light.png) | ![105-ticket-after-event, dark](105-ticket-after-event-dark.png) | **105-ticket-after-event** The day after, used ticket.                |
+| ![107-write-review](107-write-review-light.png)             | ![107-write-review, dark](107-write-review-dark.png)             | **107-write-review** Writing a review.                                |
+| ![108-review-sent](108-review-sent-light.png)               | ![108-review-sent, dark](108-review-sent-dark.png)               | **108-review-sent** My review, which I can still change.              |
+| ![109-event-updates](109-event-updates-light.png)           | ![109-event-updates, dark](109-event-updates-dark.png)           | **109-event-updates** Messages from the organiser, read only.         |
+| ![111-event-reviews](111-event-reviews-light.png)           | ![111-event-reviews, dark](111-event-reviews-dark.png)           | **111-event-reviews** Reviews of the organiser’s past events.         |
+| ![112-postponed-ticket](112-postponed-ticket-light.png)     | ![112-postponed-ticket, dark](112-postponed-ticket-dark.png)     | **112-postponed-ticket** Postponed: keep the ticket or get the money. |
+
+## Running an event (Part B)
+
+| Light                                                           | Dark                                                                 | What it shows                                                      |
+| --------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![120-my-event-live](120-my-event-live-light.png)               | ![120-my-event-live, dark](120-my-event-live-dark.png)               | **120-my-event-live** The event on the day.                        |
+| ![121-my-event-run](121-my-event-run-light.png)                 | ![121-my-event-run, dark](121-my-event-run-dark.png)                 | **121-my-event-run** Everything to run it, in one list.            |
+| ![122-my-event-change](122-my-event-change-light.png)           | ![122-my-event-change, dark](122-my-event-change-dark.png)           | **122-my-event-change** Pause, move or cancel.                     |
+| ![123-event-money](123-event-money-light.png)                   | ![123-event-money, dark](123-event-money-dark.png)                   | **123-event-money** Event money, all from the server.              |
+| ![125-early-payout-sheet](125-early-payout-sheet-light.png)     | ![125-early-payout-sheet, dark](125-early-payout-sheet-dark.png)     | **125-early-payout-sheet** Early payout: the amount and the rules. |
+| ![126-early-payout-paid](126-early-payout-paid-light.png)       | ![126-early-payout-paid, dark](126-early-payout-paid-dark.png)       | **126-early-payout-paid** Early payout taken.                      |
+| ![127-early-payout-waiting](127-early-payout-waiting-light.png) | ![127-early-payout-waiting, dark](127-early-payout-waiting-dark.png) | **127-early-payout-waiting** A bigger one waits for Nexa.          |
+| ![128-event-settled](128-event-settled-light.png)               | ![128-event-settled, dark](128-event-settled-dark.png)               | **128-event-settled** Settled.                                     |
+| ![129-guests](129-guests-light.png)                             | ![129-guests, dark](129-guests-dark.png)                             | **129-guests** Guests: names and answers, no phone numbers.        |
+| ![130-message-guests](130-message-guests-light.png)             | ![130-message-guests, dark](130-message-guests-dark.png)             | **130-message-guests** Writing to every guest.                     |
+| ![131-message-sent](131-message-sent-light.png)                 | ![131-message-sent, dark](131-message-sent-dark.png)                 | **131-message-sent** Sent.                                         |
+| ![132-helpers](132-helpers-light.png)                           | ![132-helpers, dark](132-helpers-dark.png)                           | **132-helpers** Helpers at the door.                               |
+| ![133-add-helper](133-add-helper-light.png)                     | ![133-add-helper, dark](133-add-helper-dark.png)                     | **133-add-helper** Adding one.                                     |
+| ![134-change-details](134-change-details-light.png)             | ![134-change-details, dark](134-change-details-dark.png)             | **134-change-details** Changing a live event.                      |
+| ![135-move-event](135-move-event-light.png)                     | ![135-move-event, dark](135-move-event-dark.png)                     | **135-move-event** Moving it: a new date.                          |
+| ![136-postpone-no-date](136-postpone-no-date-light.png)         | ![136-postpone-no-date, dark](136-postpone-no-date-dark.png)         | **136-postpone-no-date** Moving it: no date yet.                   |
+| ![137-cancel-event](137-cancel-event-light.png)                 | ![137-cancel-event, dark](137-cancel-event-dark.png)                 | **137-cancel-event** Cancelling: what happens to the money.        |
+| ![138-cancel-check](138-cancel-check-light.png)                 | ![138-cancel-check, dark](138-cancel-check-dark.png)                 | **138-cancel-check** The last question.                            |
+| ![139-event-cancelled](139-event-cancelled-light.png)           | ![139-event-cancelled, dark](139-event-cancelled-dark.png)           | **139-event-cancelled** Cancelled, everyone refunded.              |
+
+## Check-in mode (Part B)
+
+| Light                                                       | Dark                                                             | What it shows                                                                 |
+| ----------------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![150-check-in-events](150-check-in-events-light.png)       | ![150-check-in-events, dark](150-check-in-events-dark.png)       | **150-check-in-events** Events to check tickets for.                          |
+| ![151-check-in](151-check-in-light.png)                     | ![151-check-in, dark](151-check-in-dark.png)                     | **151-check-in** Who is in, and tickets to look at.                           |
+| ![152-offline-list](152-offline-list-light.png)             | ![152-offline-list, dark](152-offline-list-dark.png)             | **152-offline-list** Before the download.                                     |
+| ![153-offline-list-ready](153-offline-list-ready-light.png) | ![153-offline-list-ready, dark](153-offline-list-ready-dark.png) | **153-offline-list-ready** Ready for offline.                                 |
+| ![154-scan](154-scan-light.png)                             | ![154-scan, dark](154-scan-dark.png)                             | **154-scan** The scanner (the browser’s pretend camera).                      |
+| ![155-pretend-codes](155-pretend-codes-light.png)           | ![155-pretend-codes, dark](155-pretend-codes-dark.png)           | **155-pretend-codes** Test builds only: codes to scan without a second phone. |
+| ![156-result-good](156-result-good-light.png)               | ![156-result-good, dark](156-result-good-dark.png)               | **156-result-good** Valid.                                                    |
+| ![157-result-used](157-result-used-light.png)               | ![157-result-used, dark](157-result-used-dark.png)               | **157-result-used** Already checked in, when and where.                       |
+| ![158-result-other](158-result-other-light.png)             | ![158-result-other, dark](158-result-other-dark.png)             | **158-result-other** Wrong event.                                             |
+| ![159-result-fake](159-result-fake-light.png)               | ![159-result-fake, dark](159-result-fake-dark.png)               | **159-result-fake** Not a real ticket.                                        |
+| ![165-door-offline](165-door-offline-light.png)             | ![165-door-offline, dark](165-door-offline-dark.png)             | **165-door-offline** No network.                                              |
+| ![166-result-offline](166-result-offline-light.png)         | ![166-result-offline, dark](166-result-offline-dark.png)         | **166-result-offline** Checked by the phone alone.                            |
+| ![167-waiting-to-sync](167-waiting-to-sync-light.png)       | ![167-waiting-to-sync, dark](167-waiting-to-sync-dark.png)       | **167-waiting-to-sync** A scan waiting to be sent.                            |
+| ![168-find-guest](168-find-guest-light.png)                 | ![168-find-guest, dark](168-find-guest-dark.png)                 | **168-find-guest** No code: find by name.                                     |
+| ![169-find-results](169-find-results-light.png)             | ![169-find-results, dark](169-find-results-dark.png)             | **169-find-results** Matches.                                                 |
+| ![170-find-confirm](170-find-confirm-light.png)             | ![170-find-confirm, dark](170-find-confirm-dark.png)             | **170-find-confirm** Checking someone in by name.                             |
+| ![171-no-check-in-events](171-no-check-in-events-light.png) | ![171-no-check-in-events, dark](171-no-check-in-events-dark.png) | **171-no-check-in-events** Nothing to check.                                  |
+
+## Public web pages (Part B)
+
+| Light                                                         | Dark                                                               | What it shows                                                    |
+| ------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| ![180-web-event](180-web-event-light.png)                     | ![180-web-event, dark](180-web-event-dark.png)                     | **180-web-event** An event, phone size.                          |
+| ![181-web-event-online](181-web-event-online-light.png)       | ![181-web-event-online, dark](181-web-event-online-dark.png)       | **181-web-event-online** An online event: no join link.          |
+| ![182-web-event-sold-out](182-web-event-sold-out-light.png)   | ![182-web-event-sold-out, dark](182-web-event-sold-out-dark.png)   | **182-web-event-sold-out** Sold out.                             |
+| ![183-web-event-desktop](183-web-event-desktop-light.png)     | —                                                                  | **183-web-event-desktop** On a computer.                         |
+| ![184-web-sent-ticket](184-web-sent-ticket-light.png)         | ![184-web-sent-ticket, dark](184-web-sent-ticket-dark.png)         | **184-web-sent-ticket** The link to a sent ticket: names nobody. |
+| ![185-web-event-not-found](185-web-event-not-found-light.png) | ![185-web-event-not-found, dark](185-web-event-not-found-dark.png) | **185-web-event-not-found** Not found.                           |
+
+## Admin panel (Part B, one theme)
+
+| Light                                                               | Dark | What it shows                                                          |
+| ------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------- |
+| ![190-admin-events](190-admin-events.png)                           | —    | **190-admin-events** Events and the reserve.                           |
+| ![191-admin-to-decide](191-admin-to-decide.png)                     | —    | **191-admin-to-decide** What Nexa has to decide.                       |
+| ![192-admin-review](192-admin-review.png)                           | —    | **192-admin-review** Reviewing an event.                               |
+| ![193-admin-ask-for-changes](193-admin-ask-for-changes.png)         | —    | **193-admin-ask-for-changes** Asking for changes.                      |
+| ![194-admin-conflicts](194-admin-conflicts.png)                     | —    | **194-admin-conflicts** Events where a ticket was let in twice.        |
+| ![195-admin-two-phones](195-admin-two-phones.png)                   | —    | **195-admin-two-phones** Both scans.                                   |
+| ![196-admin-new-event](196-admin-new-event.png)                     | —    | **196-admin-new-event** One of Nexa’s own events.                      |
+| ![197-admin-new-event-missing](197-admin-new-event-missing.png)     | —    | **197-admin-new-event-missing** What is missing.                       |
+| ![200-admin-early-payouts](200-admin-early-payouts.png)             | —    | **200-admin-early-payouts** Early payouts.                             |
+| ![201-admin-early-one](201-admin-early-one.png)                     | —    | **201-admin-early-one** One above ₦200,000.                            |
+| ![202-admin-early-approve](202-admin-early-approve.png)             | —    | **202-admin-early-approve** The first approval.                        |
+| ![203-admin-early-second-person](203-admin-early-second-person.png) | —    | **203-admin-early-second-person** The same person can’t approve twice. |
+| ![204-admin-organisers](204-admin-organisers.png)                   | —    | **204-admin-organisers** Organisers.                                   |
+| ![205-admin-organiser-checks](205-admin-organiser-checks.png)       | —    | **205-admin-organiser-checks** Why someone is trusted.                 |
+| ![206-admin-no-check-ins](206-admin-no-check-ins.png)               | —    | **206-admin-no-check-ins** Nobody was checked in.                      |
+| ![207-admin-pay-out](207-admin-pay-out.png)                         | —    | **207-admin-pay-out** Paying it out.                                   |
+| ![208-admin-event](208-admin-event.png)                             | —    | **208-admin-event** An event on sale.                                  |
+| ![209-admin-cancel](209-admin-cancel.png)                           | —    | **209-admin-cancel** Cancelling: type the title.                       |
+| ![210-admin-reserve](210-admin-reserve.png)                         | —    | **210-admin-reserve** The reserve (super-admin).                       |

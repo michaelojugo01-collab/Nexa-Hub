@@ -1496,9 +1496,11 @@ export class EventPartB {
     return kobo >= RULES.earlyMinimumKobo
       ? { kobo, why: null }
       : no(
-          used > 0
-            ? 'You’ve taken everything that can be paid early for now.'
-            : 'There isn’t enough to pay out early yet.',
+          this.earlyOf(e.id, 'waiting') > 0
+            ? 'Nexa is checking your request. We’ll tell you when it’s decided.'
+            : used > 0
+              ? 'You’ve taken everything that can be paid early for now.'
+              : 'There isn’t enough to pay out early yet.',
         );
   }
   private async earlyView(e: EventRecord): Promise<EventEarlyPayout | null> {

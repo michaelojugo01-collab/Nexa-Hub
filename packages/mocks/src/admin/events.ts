@@ -418,9 +418,10 @@ export class AdminEvents {
     const mine = Object.values(this.db.events).filter(
       (e) => e.organiserId === userId && e.publishedAt !== null,
     );
+    const name = await this.server.nameOf(userId);
     return {
       userId,
-      name: await this.server.nameOf(userId),
+      name: name === 'Someone' && mine[0] ? (await this.server.organiserOf(mine[0])).name : name,
       trusted: await this.b.isTrusted(userId),
       mode: trust.mode,
       modeLabel: TRUST_LABEL[trust.mode],
