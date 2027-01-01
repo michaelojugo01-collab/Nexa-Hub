@@ -33,6 +33,7 @@ import { MockChallengeServer } from './earner/challenges';
 import { MockLeaderboardServer } from './earner/leaderboards';
 import { MockEarnerServer } from './earner/server';
 import { MockCampaignServer } from './campaigns/server';
+import { MockEventServer } from './events/server';
 import { MockReviewServer } from './reviews/server';
 
 export type MockBackendOptions = {
@@ -398,6 +399,26 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     await notifications.publish(e);
   });
 
+  // R15 events and tickets: orders of type `ticket`, money kept in `event_proceeds`.
+  const events = new MockEventServer({
+    auth,
+    stores,
+    orders,
+    earnings,
+    compliance,
+    campus,
+    campaigns,
+    persistence: persist('nexa-mock-events-v1.json'),
+    flagOn,
+    prohibitedCategory: (slug) => admin!.partB.prohibitedCategoryName(slug),
+    screeningHits: (words) => admin!.partB.keywordHitsOf(words),
+    suspended: (userId) => admin!.statusOf(userId) === 'suspended',
+  });
+  events.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  search.setEventsSource(() => events.homeSection());
+
   // R9 services and escrow (proposed): service orders, the brief, deliveries and the timers.
   const services = new MockServiceServer({
     auth,
@@ -431,6 +452,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     importsDone: (storeSlug) => imports.hasFinishedProductImport(storeSlug),
     membershipTierDone: (storeSlug) => memberships.hasLiveTier(storeSlug),
     campaignFunded: (userId) => campaigns.hasFunded(userId),
+    eventHosted: (userId) => events.hasHosted(userId),
     studentVerified: (userId) => campus.isVerified(userId),
     persistence: persist('nexa-mock-onboarding-v1.json'),
     flagOn,
@@ -502,6 +524,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     airdrops,
     reviews,
     campaigns,
+    events,
   };
   return {
     ...servers,

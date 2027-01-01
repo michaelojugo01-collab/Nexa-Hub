@@ -35,6 +35,9 @@ export const KEYED_ACTIONS = [
   'PUT /v1/payout-account',
   'POST /v1/me/rewards/{id}/claim',
   'POST /v1/me/submissions/{id}/dispute',
+  'POST /v1/me/tickets/{id}/transfer',
+  'POST /v1/ticketing/transfers/{id}/accept',
+  'POST /v1/ticketing/transfers/{id}/cancel',
   'POST /admin/v1/referral-reviews/{id}/decision',
   'POST /admin/v1/subscriptions/{id}/cancel',
 ] as const;

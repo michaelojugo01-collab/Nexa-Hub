@@ -31,6 +31,9 @@ jest.mock('@/lib/auth/keychain', () => {
 
 // expo-crypto is native: Node's own secure source stands in for it.
 jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA512: 'SHA-512' },
+  digest: (name: string, data: Uint8Array) =>
+    jest.requireActual<typeof import('crypto')>('crypto').webcrypto.subtle.digest(name, data),
   randomUUID: jest.fn(() => jest.requireActual<typeof import('crypto')>('crypto').randomUUID()),
 }));
 

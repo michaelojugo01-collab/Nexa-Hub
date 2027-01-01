@@ -1,4 +1,5 @@
 import { ApiError, createApiClient, isApiError, type FetchLike } from '@nexa/api-contract';
+import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { signOutLocally } from '@/lib/auth/sign-out';
@@ -10,6 +11,7 @@ import { logger } from '@/lib/logger';
 import {
   createMockBackend,
   setMockLogger,
+  setTicketHash,
   type MockAuthServer,
   type MockProductServer,
   type MockStoreServer,
@@ -30,7 +32,14 @@ import { useAuthStore } from '@/stores/auth-store';
 import { noticeMaintenance } from './maintenance-transport';
 import { refuseOffline } from './offline-transport';
 
-if (config.useMocks) setMockLogger(logger);
+if (config.useMocks) {
+  setMockLogger(logger);
+  // R15: phones have no Web Crypto, so the pretend server signs tickets with the phone's own hash.
+  setTicketHash(
+    async (bytes) =>
+      new Uint8Array(await digest(CryptoDigestAlgorithm.SHA512, Uint8Array.from(bytes))),
+  );
+}
 
 /**
  * Mock mode runs every pretend server in the app (`createMockBackend`, the same wiring the
@@ -125,6 +134,8 @@ export const mockChallenges = backend?.challenges ?? null;
 /** R14 campaigns: Dev settings plays Nexa (reviews, account checks, decisions) until Part B. */
 export const mockCampaigns = backend?.campaigns ?? null;
 export const mockAirdrops = backend?.airdrops ?? null;
+/** R15 events and tickets: Dev settings plays Nexa (reviews, sell out) until Part B. */
+export const mockEvents = backend?.events ?? null;
 
 const mockOrOneServer: FetchLike = backend
   ? backend.fetch({

@@ -32,6 +32,12 @@ const CALLS: [module: string, method: string, path: string, body?: unknown][] = 
   ['challenges', 'GET', '/v1/challenges'],
   ['rewards', 'GET', '/v1/me/rewards'],
   ['campaigns', 'GET', '/v1/campaigns'],
+  ['events', 'GET', '/v1/ticketing/events'],
+  ['events', 'GET', '/v1/ticketing/options'],
+  ['events', 'GET', '/v1/me/tickets'],
+  ['events', 'GET', '/v1/me/events'],
+  ['events', 'GET', '/v1/me/campus-groups'],
+  ['eventTransfers', 'GET', '/v1/ticketing/transfers'],
 ];
 
 async function setup() {

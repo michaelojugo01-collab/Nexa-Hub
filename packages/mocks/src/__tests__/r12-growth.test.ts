@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import '../late-december';
+
 import { createAdminClient, createApiClient, type AdminClient } from '@nexa/api-contract';
 
 import { createMockBackend } from '../backend';

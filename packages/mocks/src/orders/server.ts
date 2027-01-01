@@ -8,6 +8,7 @@ import {
   type OrderFilter,
   type OrderStatus,
   type OrderCampaign,
+  type OrderTicket,
   type OrderSubscription,
   type OrderType,
   type PhysicalOrderInfo,
@@ -127,6 +128,8 @@ export type OrderRecord = {
   subscription?: OrderSubscription;
   /** R14 campaigns: what is funded (priceKobo = budget + fee, sellerNetKobo = the budget). */
   campaign?: OrderCampaign;
+  /** R15: the tickets this order pays for (a snapshot; the tickets live in the events mock). */
+  ticket?: Omit<OrderTicket, 'ticketIds'>;
   priceKobo: number;
   feeKobo: number;
   sellerNetKobo: number;
@@ -188,6 +191,8 @@ export type FulfilledOrder = {
   subscription?: OrderSubscription;
   /** R14 campaign funding only: never a sale (Earnings, levels, analytics skip it). */
   campaign?: { campaignId: string };
+  /** R15 ticket orders only: the events mock makes the tickets and records the money. */
+  ticket?: { reservationId: string };
   /** The seller's store when the order was placed (F7 finds the seller from it). */
   storeSlug: string;
   priceKobo: number;
@@ -229,6 +234,12 @@ export type SubscriptionPolicy = {
 /** R14: the campaigns mock answers whether a funding order can still be paid. */
 export type CampaignPolicy = {
   stillPayable(campaignId: string, orderId: string): Promise<MockResult<never> | null>;
+};
+
+/** R15: the events mock answers whether the places are still held, and which tickets were made. */
+export type TicketPolicy = {
+  stillPayable(reservationId: string, orderId: string): Promise<MockResult<never> | null>;
+  ticketIds(orderId: string): Promise<string[]>;
 };
 
 /** R3: how a saved card charge (renewal) ends in the mock. */
@@ -498,6 +509,11 @@ export class MockOrderServer {
     return this.db.orders[orderId]?.attribution ?? null;
   }
 
+  private tickets: TicketPolicy | null = null;
+  setTicketPolicy(policy: TicketPolicy) {
+    this.tickets = policy;
+  }
+
   setCampaignPolicy(policy: CampaignPolicy) {
     this.campaigns = policy;
   }
@@ -528,6 +544,7 @@ export class MockOrderServer {
 
   private storeNameOfOrder(o: OrderRecord) {
     if (o.campaign) return 'Nexa Hub';
+    if (o.ticket) return o.ticket.organiserName;
     return (
       o.tip?.storeName ?? o.subscription?.storeName ?? o.item?.store.name ?? this.storeOfOrder(o)
     );
@@ -537,6 +554,7 @@ export class MockOrderServer {
   private titleOf(o: OrderRecord) {
     if (o.item) return o.item.title;
     if (o.campaign) return `Campaign: ${o.campaign.title}`;
+    if (o.ticket) return `Tickets: ${o.ticket.eventTitle}`;
     if (o.subscription) return `${o.subscription.tierName} membership`;
     return `Tip for ${this.storeNameOfOrder(o)}`;
   }
@@ -622,8 +640,9 @@ export class MockOrderServer {
     await this.ensureLoaded();
     return (
       Object.values(this.db.orders)
-        // R14: funding a campaign is the owner paying, not a sale of the store.
-        .filter((o) => this.storeOfOrder(o) === storeSlug && this.typeOf(o) !== 'campaign')
+        // R14: funding a campaign is the owner paying, not a sale of the store. R15: ticket money
+        // is the event's, shown with the event.
+        .filter((o) => this.storeOfOrder(o) === storeSlug && !o.campaign && !o.ticket)
         .map((o) => ({
           id: o.id,
           type: this.typeOf(o),
@@ -696,6 +715,9 @@ export class MockOrderServer {
         ? { physical: (await this.physical?.info(o.id)) ?? null }
         : {}),
       ...(o.campaign ? { campaign: { ...o.campaign } } : {}),
+      ...(o.ticket
+        ? { ticket: { ...o.ticket, ticketIds: (await this.tickets?.ticketIds(o.id)) ?? [] } }
+        : {}),
       ...(this.typeOf(o) === 'service'
         ? { service: (await this.service?.info(o.id)) ?? null }
         : {}),
@@ -758,7 +780,7 @@ export class MockOrderServer {
     });
     const events = [event(1, o.createdAt, 'buyer', 'order_placed')];
     if (o.paidAt) events.push(event(2, o.paidAt, 'system', 'payment_received'));
-    if (o.fulfilledAt && !o.campaign)
+    if (o.fulfilledAt && !o.campaign && !o.ticket)
       events.push(event(3, o.fulfilledAt, 'system', 'added_to_library'));
     return events;
   }
@@ -1206,6 +1228,12 @@ export class MockOrderServer {
       }
       return this.campaigns.stillPayable(order.campaign.campaignId, order.id);
     }
+    if (type === 'ticket') {
+      if (!order.ticket || !this.tickets) {
+        return err(410, 'PRODUCT_UNAVAILABLE', 'These tickets can’t be paid for.');
+      }
+      return this.tickets.stillPayable(order.ticket.reservationId, order.id);
+    }
     if (type === 'service') {
       if (!this.service) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
       return this.service.stillPayable(order.id);
@@ -1427,6 +1455,7 @@ export class MockOrderServer {
         ...(order.tip ? { tip: { visibility: order.tip.visibility } } : {}),
         ...(order.subscription ? { subscription: { ...order.subscription } } : {}),
         ...(order.campaign ? { campaign: { campaignId: order.campaign.campaignId } } : {}),
+        ...(order.ticket ? { ticket: { reservationId: order.ticket.reservationId } } : {}),
         storeSlug: this.storeOfOrder(order),
         priceKobo: order.priceKobo,
         feeKobo: order.feeKobo,
@@ -1685,6 +1714,65 @@ export class MockOrderServer {
     this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
     await this.persist();
     return this.view(order);
+  }
+
+  // ── R15: tickets ──────────────────────────────────────────────────────────
+
+  /**
+   * A ticket checkout with something to pay (the events mock holds the places and worked out the
+   * total and the fee). Idempotent per key.
+   */
+  async createTicketOrder(input: {
+    userId: string;
+    storeSlug: string;
+    ticket: Omit<OrderTicket, 'ticketIds'>;
+    priceKobo: number;
+    feeKobo: number;
+    key: string;
+    attribution?: unknown;
+  }): Promise<Order> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) return this.view(this.db.orders[existingId]!);
+    const order: OrderRecord = {
+      id: this.id('ord'),
+      type: 'ticket',
+      userId: input.userId,
+      productId: '',
+      item: null,
+      storeSlug: input.storeSlug,
+      ticket: { ...input.ticket },
+      priceKobo: input.priceKobo,
+      feeKobo: input.feeKobo,
+      sellerNetKobo: input.priceKobo - input.feeKobo,
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: JSON.stringify(['ticket', input.ticket.reservationId]),
+      attribution: await this.attributionFor(input.attribution, input.storeSlug),
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return this.view(order);
+  }
+
+  /** R15: where paying this order is now, so places are kept or let go. */
+  async paymentState(orderId: string): Promise<'none' | 'in_flight' | 'ended' | 'paid'> {
+    await this.ensureLoaded();
+    await this.advance();
+    const o = this.db.orders[orderId];
+    if (!o) return 'ended';
+    if (!AWAITING_PAYMENT.includes(o.status)) return 'paid';
+    if (!o.paymentIds.length) return 'none';
+    return o.paymentIds.some((id) => !FINAL.includes(this.db.payments[id]!.status))
+      ? 'in_flight'
+      : 'ended';
   }
 
   /** R14: a payment for this order has started and hasn't ended (a transfer on its way). */
@@ -2012,8 +2100,8 @@ export class MockOrderServer {
       title:
         type === 'tip'
           ? `Tip to ${o.tip?.storeName ?? ''}`
-          : (o.bundle?.title ?? o.item?.title ?? (o.campaign ? this.titleOf(o) : '')),
-      storeName: o.tip?.storeName ?? o.item?.store.name ?? '',
+          : (o.bundle?.title ?? o.item?.title ?? (o.campaign || o.ticket ? this.titleOf(o) : '')),
+      storeName: o.tip?.storeName ?? o.ticket?.organiserName ?? o.item?.store.name ?? '',
       bundle: o.bundle
         ? {
             bundleId: o.bundle.bundleId,

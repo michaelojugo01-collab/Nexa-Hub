@@ -44,6 +44,7 @@ type CoreChecklistItemId = Exclude<
   | 'import_products'
   | 'membership_tier'
   | 'first_campaign'
+  | 'first_event'
   | 'student_verify'
   | 'first_service'
 >;
@@ -96,6 +97,8 @@ export type MockOnboardingServerOptions = {
   persistence: MockPersistence;
   /** R14: has this seller funded a campaign? (optional checklist item) */
   campaignFunded?: (userId: string) => Promise<boolean>;
+  /** R15: has this seller published an event? (optional checklist item) */
+  eventHosted?: (userId: string) => Promise<boolean>;
   /** Release-module flags (R1): explainers and optional checklist items follow them. */
   flagOn?: (flag: string) => boolean;
 };
@@ -326,6 +329,14 @@ export class MockOnboardingServer {
       items.push({
         id: 'first_campaign',
         done: await this.options.campaignFunded(userId),
+        limit: null,
+        optional: true,
+      });
+    }
+    if (this.flagOn('events') && this.options.eventHosted && store) {
+      items.push({
+        id: 'first_event',
+        done: await this.options.eventHosted(userId),
         limit: null,
         optional: true,
       });

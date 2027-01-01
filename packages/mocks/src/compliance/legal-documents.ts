@@ -28,16 +28,74 @@ export const LEGAL_TITLES: Record<LegalDocumentId, string> = {
   campaign_terms: 'Campaign terms',
   ugc_licence: 'UGC content licence',
   referral_terms: 'Referral programme terms',
+  event_organiser_terms: 'Event organiser terms',
+  ticket_terms: 'Ticket terms',
 };
 
 /** R14: accepted before launching or joining a campaign; hidden while `campaigns` is off. */
 export const CAMPAIGN_DOCUMENTS: LegalDocumentId[] = ['campaign_terms', 'ugc_licence'];
+
+/** R15: before a first event, and before a first ticket; hidden while `events` is off. */
+export const ORGANISER_DOCUMENTS: LegalDocumentId[] = ['event_organiser_terms'];
+export const TICKET_DOCUMENTS: LegalDocumentId[] = ['ticket_terms'];
 
 /** Everyone accepts these; sellers also accept SELLER_DOCUMENTS. */
 export const ACCOUNT_DOCUMENTS: LegalDocumentId[] = ['terms', 'privacy'];
 export const SELLER_DOCUMENTS: LegalDocumentId[] = ['seller_agreement', 'prohibited_items'];
 
 export const LEGAL_V1: Record<LegalDocumentId, LegalVersion> = {
+  event_organiser_terms: {
+    version: 1,
+    effectiveDate: '2027-01-01',
+    draft: true,
+    changeSummary: null,
+    sections: [
+      placeholder('event organiser terms'),
+      {
+        heading: '1. Your event',
+        paragraphs: [
+          'Placeholder: describing it truthfully, permits and safety, what may not be promoted, Nexa’s review.',
+        ],
+      },
+      {
+        heading: '2. Ticket money',
+        paragraphs: [
+          'Placeholder: Nexa’s fee, keeping the money until after the event, early payouts, and what happens if an event is cancelled.',
+        ],
+      },
+      {
+        heading: '3. People who come',
+        paragraphs: [
+          'Placeholder: using names, answers and shared contact details only for this event (NDPA 2023).',
+        ],
+      },
+    ],
+  },
+  ticket_terms: {
+    version: 1,
+    effectiveDate: '2027-01-01',
+    draft: true,
+    changeSummary: null,
+    sections: [
+      placeholder('ticket terms'),
+      {
+        heading: '1. Who runs the event',
+        paragraphs: ['Placeholder: the organiser runs the event; what Nexa does and doesn’t do.'],
+      },
+      {
+        heading: '2. Refunds and changes',
+        paragraphs: [
+          'Placeholder: the event’s refund policy, and a full refund if the event is cancelled.',
+        ],
+      },
+      {
+        heading: '3. Your ticket',
+        paragraphs: [
+          'Placeholder: one entry per ticket, free transfers, no resale, age limits at the door.',
+        ],
+      },
+    ],
+  },
   campaign_terms: {
     version: 1,
     effectiveDate: '2026-12-22',

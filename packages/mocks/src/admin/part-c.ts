@@ -64,6 +64,7 @@ const LEDGER_KINDS: LedgerPostingKind[] = [
   'campaign_funding',
   'campaign',
   'campaign_refund',
+  'ticket',
 ];
 /** Accounts an admin may adjust by hand (seller pending, escrow and payouts clearing: never). */
 const PLATFORM_ADJUSTABLE: LedgerAccountKey[] = [

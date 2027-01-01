@@ -104,6 +104,11 @@ export const launchCopy = {
         action: 'Create a tier',
       },
       // R9: optional, only while `services` is on.
+      first_event: {
+        title: 'Host your first event (optional)',
+        why: 'Sell tickets, or give them away. People show a QR code at the door.',
+        action: 'Plan an event',
+      },
       first_service: {
         title: 'Offer your first service (optional)',
         why: 'Get paid for your work: design, tutoring, hair, writing and more.',

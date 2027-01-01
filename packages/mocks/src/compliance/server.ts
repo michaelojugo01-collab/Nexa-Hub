@@ -43,6 +43,8 @@ import {
   nextVersion,
   type LegalVersion,
   CAMPAIGN_DOCUMENTS,
+  ORGANISER_DOCUMENTS,
+  TICKET_DOCUMENTS,
 } from './legal-documents';
 
 /**
@@ -347,6 +349,8 @@ export class MockComplianceServer {
         campaign_terms: [LEGAL_V1.campaign_terms],
         ugc_licence: [LEGAL_V1.ugc_licence],
         referral_terms: [LEGAL_V1.referral_terms],
+        event_organiser_terms: [LEGAL_V1.event_organiser_terms],
+        ticket_terms: [LEGAL_V1.ticket_terms],
       },
       acceptances,
       consents: {},
@@ -540,7 +544,14 @@ export class MockComplianceServer {
   setBrandContactLookup(lookup: (userId: string) => Promise<boolean>) {
     this.brandContact = lookup;
   }
+  /** R15: the event documents exist only while `events` is on (set by the events mock). */
+  private eventsOn: () => boolean = () => false;
+  setEventsOn(on: () => boolean) {
+    this.eventsOn = on;
+  }
   private listed(id: string) {
+    if (([...ORGANISER_DOCUMENTS, ...TICKET_DOCUMENTS] as string[]).includes(id))
+      return this.eventsOn();
     return this.campaignsOn() || !(CAMPAIGN_DOCUMENTS as string[]).includes(id);
   }
   /** U-10: what a closed module added to the Legal and Consents lists waits with it. */

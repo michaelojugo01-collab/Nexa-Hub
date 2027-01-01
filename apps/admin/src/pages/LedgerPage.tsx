@@ -52,6 +52,7 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   campaign_funding: 'Campaign funded',
   campaign: 'Campaign pay',
   campaign_refund: 'Campaign refund',
+  ticket: 'Ticket sale',
 };
 
 /** R1: what kind of order a posting came from. */
@@ -63,6 +64,7 @@ const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   physical: 'Physical order',
   campaign: 'Campaign budget',
   service: 'Service order',
+  ticket: 'Event tickets',
 };
 
 /** The accounts' names (the server's), for lines that only carry the key. */

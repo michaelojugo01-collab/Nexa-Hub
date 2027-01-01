@@ -155,6 +155,89 @@
       "paidAt": "2026-12-23T14:33:46.951Z"
     }
   },
+  "acceptTicketTransfer": {
+    "value": {
+      "id": "tkt_001nluwjvt",
+      "state": "active",
+      "stateLabel": "Ready",
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "ticketTypeName": "Regular",
+      "seatLabel": null,
+      "holderName": "Ngozi Eze",
+      "code": "DRPX-X6DA",
+      "token": "example-only",
+      "version": 1,
+      "statusLine": "Show this code at the door. One entry only.",
+      "doorsLabel": "Doors open at 5:00 pm",
+      "venue": {
+        "name": "The Zone",
+        "address": "12 Gbagada Expressway, Gbagada",
+        "landmark": "Opposite the phone market",
+        "city": "Lagos",
+        "stateSlug": "lagos",
+        "stateName": "Lagos",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos%2C%20Lagos%2C%20Nigeria"
+      },
+      "join": null,
+      "checkIdNote": null,
+      "refundPolicy": {
+        "key": "until_7_days",
+        "label": "Refunds until 7 days before",
+        "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+      },
+      "transfer": {
+        "allowed": true,
+        "label": "You can send it to someone else until Wed 13 Jan, 4:00 pm.",
+        "pending": null
+      },
+      "orderId": null,
+      "checkedInAt": null,
+      "keepUntil": "2027-01-14T21:00:00.000Z",
+      "calendar": {
+        "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Lagos%20Design%20Night&dates=20270113T170000Z%2F20270113T210000Z&location=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos&details=https%3A%2F%2Fnexahub.app%2Fevents%2Flagos-design-night",
+        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_fx_design_night@nexahub.app\r\nDTSTAMP:20270101T135413Z\r\nDTSTART:20270113T170000Z\r\nDTEND:20270113T210000Z\r\nSUMMARY:Lagos Design Night\r\nLOCATION:The Zone\\, 12 Gbagada Expressway\\, Gbagada\\, Lagos\r\nURL:https://nexahub.app/events/lagos-design-night\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      }
+    }
+  },
   "actOnReturn": {
     "value": {
       "attribution": {
@@ -514,6 +597,212 @@
       ],
       "createdAt": "2026-12-19T14:33:37.950Z",
       "closedAt": null
+    }
+  },
+  "addEventImage": {
+    "value": {
+      "event": {
+        "id": "evt_001zvf9hhq",
+        "slug": "evt-001zvf9hhq",
+        "kind": "in_person",
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "amakaskincare",
+          "avatarUrl": "https://picsum.photos/seed/nexa-amaka/240/240",
+          "verified": false,
+          "eventsLine": null,
+          "name": "Amaka Skincare",
+          "badges": []
+        },
+        "state": "draft",
+        "stateLabel": "Draft",
+        "stateLine": "Only you can see it.",
+        "version": 3,
+        "input": {
+          "title": "Open Studio Evening",
+          "categorySlug": "arts",
+          "description": "Come and see how the prints are made, and try one yourself.",
+          "lineup": [],
+          "startsAt": "2027-01-11T13:54:15.058Z",
+          "endsAt": "2027-01-11T16:54:15.058Z",
+          "doorsAt": null,
+          "venue": {
+            "name": "The Studio",
+            "address": "1 Allen Avenue",
+            "landmark": null,
+            "city": "Ikeja",
+            "stateSlug": "lagos"
+          },
+          "online": null,
+          "capacity": 50,
+          "ticketTypes": [
+            {
+              "id": "tt_00207n6txy",
+              "name": "Free",
+              "description": null,
+              "perks": [],
+              "price": null,
+              "quantity": 20,
+              "seatsPerTicket": 1,
+              "perOrderLimit": 10,
+              "salesStartAt": null,
+              "salesEndAt": null,
+              "earlyBird": null
+            }
+          ],
+          "refundPolicy": "until_7_days",
+          "transfersAllowed": true,
+          "attendeeNamesRequired": false,
+          "questions": [],
+          "minimumAge": null
+        },
+        "images": [
+          {
+            "id": "evi_0021yld7f7",
+            "kind": "cover",
+            "url": null
+          }
+        ],
+        "missing": [
+          {
+            "step": "details",
+            "field": "cover",
+            "message": "Add a cover picture."
+          }
+        ],
+        "review": {
+          "needed": false,
+          "reasons": []
+        },
+        "reviewNote": null,
+        "preview": {
+          "id": "evt_001zvf9hhq",
+          "slug": "evt-001zvf9hhq",
+          "kind": "in_person",
+          "title": "Open Studio Evening",
+          "category": {
+            "key": "arts",
+            "label": "Art, fashion and film",
+            "description": null
+          },
+          "coverUrl": null,
+          "startsAt": "2027-01-11T13:54:15.058Z",
+          "endsAt": "2027-01-11T16:54:15.058Z",
+          "whenLabel": "Mon 11 Jan, 2:54 pm to 5:54 pm",
+          "place": {
+            "label": "The Studio, Ikeja",
+            "city": "Ikeja",
+            "stateSlug": "lagos"
+          },
+          "organiser": {
+            "kind": "seller",
+            "storeSlug": "amakaskincare",
+            "avatarUrl": "https://picsum.photos/seed/nexa-amaka/240/240",
+            "verified": false,
+            "eventsLine": null,
+            "name": "Amaka Skincare",
+            "badges": []
+          },
+          "priceLabel": "Free",
+          "priceFrom": null,
+          "state": "draft",
+          "stateLabel": "Draft",
+          "availability": "ended",
+          "availabilityLabel": null,
+          "minimumAge": null,
+          "campus": null,
+          "description": "Come and see how the prints are made, and try one yourself.",
+          "gallery": [],
+          "lineup": [],
+          "doorsAt": null,
+          "doorsLabel": null,
+          "venue": {
+            "name": "The Studio",
+            "address": "1 Allen Avenue",
+            "landmark": null,
+            "city": "Ikeja",
+            "stateSlug": "lagos",
+            "stateName": "Lagos",
+            "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja%2C%20Lagos%2C%20Nigeria"
+          },
+          "online": null,
+          "ticketTypes": [
+            {
+              "id": "tt_00207n6txy",
+              "name": "Free",
+              "description": null,
+              "perks": [],
+              "price": null,
+              "priceLabel": "Free",
+              "regularPrice": null,
+              "earlyBirdLabel": null,
+              "seats": 1,
+              "seatsLabel": null,
+              "availability": "ended",
+              "availabilityLabel": "Sales ended",
+              "maxQuantity": 0
+            }
+          ],
+          "refundPolicy": {
+            "key": "until_7_days",
+            "label": "Refunds until 7 days before",
+            "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+          },
+          "transferRule": {
+            "allowed": true,
+            "label": "You can send a ticket to someone else, free."
+          },
+          "questions": [],
+          "attendeeNamesRequired": false,
+          "ageNote": null,
+          "documents": [
+            {
+              "id": "ticket_terms",
+              "title": "Ticket terms",
+              "version": 1,
+              "effectiveDate": "2027-01-01",
+              "draft": true,
+              "acceptedVersion": null,
+              "acceptedAt": null
+            }
+          ],
+          "canBuy": false,
+          "buyBlock": {
+            "code": "EVENT_NOT_PUBLISHED",
+            "message": "Tickets for this event aren’t on sale."
+          },
+          "notice": null,
+          "myTickets": 0,
+          "isOrganiser": false,
+          "shareUrl": "https://nexahub.app/events/evt-001zvf9hhq",
+          "calendar": {
+            "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Open%20Studio%20Evening&dates=20270111T135415Z%2F20270111T165415Z&location=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja&details=https%3A%2F%2Fnexahub.app%2Fevents%2Fevt-001zvf9hhq",
+            "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_001zvf9hhq@nexahub.app\r\nDTSTAMP:20270101T135415Z\r\nDTSTART:20270111T135415Z\r\nDTEND:20270111T165415Z\r\nSUMMARY:Open Studio Evening\r\nLOCATION:The Studio\\, 1 Allen Avenue\\, Ikeja\r\nURL:https://nexahub.app/events/evt-001zvf9hhq\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+          }
+        },
+        "sales": null,
+        "campus": null,
+        "can": {
+          "edit": true,
+          "submit": false,
+          "pause": false,
+          "resume": false,
+          "delete": true,
+          "promoCodes": false
+        },
+        "paidBlock": null,
+        "documents": []
+      },
+      "upload": {
+        "uploadId": "evi_0021yld7f7",
+        "uploadUrl": "https://uploads.mock.nexahub.app/events/evi_0021yld7f7?signature=example",
+        "method": "PUT",
+        "headers": {
+          "Content-Type": "image/jpeg"
+        },
+        "expiresAt": "2027-01-01T14:09:15.062Z",
+        "maxBytes": 10485760
+      }
     }
   },
   "addServiceOrderNote": {
@@ -7834,6 +8123,77 @@
       "version": 3
     }
   },
+  "cancelTicketTransfer": {
+    "value": {
+      "id": "tto_nvyph4fccjl7fmqy7car",
+      "state": "declined",
+      "stateLabel": "Turned down",
+      "direction": "received",
+      "ticketId": null,
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "ticketTypeName": "Regular",
+      "seatLabel": null,
+      "otherName": "Chidi Nwosu",
+      "message": "You turned this ticket down.",
+      "expiresAt": "2027-01-03T13:54:13.742Z",
+      "inviteUrl": null,
+      "ageNote": null,
+      "documents": [
+        {
+          "id": "ticket_terms",
+          "title": "Ticket terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ],
+      "can": {
+        "accept": false,
+        "cancel": false
+      }
+    }
+  },
   "changeSubscriptionTier": {
     "value": {
       "subscription": {
@@ -7952,6 +8312,82 @@
         "newCode": false,
         "remove": true
       }
+    }
+  },
+  "checkoutTickets": {
+    "value": {
+      "order": {
+        "id": "ord_1k7u7q",
+        "type": "ticket",
+        "status": "pending",
+        "item": null,
+        "tip": null,
+        "bundle": null,
+        "subscription": null,
+        "ticket": {
+          "eventId": "evt_fx_design_night",
+          "eventSlug": "lagos-design-night",
+          "eventTitle": "Lagos Design Night",
+          "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+          "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+          "organiserName": "Adaeze Prints",
+          "reservationId": "rsv_001nm7uuju",
+          "lines": [
+            {
+              "ticketTypeId": "tt_design_vip",
+              "name": "VIP",
+              "quantity": 2,
+              "unitPrice": {
+                "amountKobo": 2000000,
+                "currency": "NGN"
+              },
+              "total": {
+                "amountKobo": 4000000,
+                "currency": "NGN"
+              },
+              "note": null
+            }
+          ],
+          "discount": null,
+          "promo": null,
+          "refundPolicy": {
+            "key": "until_7_days",
+            "label": "Refunds until 7 days before",
+            "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+          },
+          "ticketIds": []
+        },
+        "price": {
+          "amountKobo": 4000000,
+          "currency": "NGN"
+        },
+        "fee": {
+          "amountKobo": 201000,
+          "currency": "NGN"
+        },
+        "sellerNet": {
+          "amountKobo": 3799000,
+          "currency": "NGN"
+        },
+        "payment": null,
+        "entitlementId": null,
+        "receipt": null,
+        "createdAt": "2027-01-01T13:54:11.613Z",
+        "paidAt": null,
+        "fulfilledAt": null,
+        "timeline": [
+          {
+            "id": "tl_ord_1k7u7q_1",
+            "at": "2027-01-01T13:54:11.613Z",
+            "actor": "buyer",
+            "type": "order_placed",
+            "note": null,
+            "evidence": []
+          }
+        ],
+        "dispute": null
+      },
+      "ticketIds": []
     }
   },
   "claimReward": {
@@ -8490,12 +8926,113 @@
       "createdAt": "2026-12-23T14:33:38.191Z"
     }
   },
+  "createCampusGroup": {
+    "value": {
+      "id": "cgr_001n7wpepl",
+      "name": "UNILAG Film Society",
+      "about": "We watch and make short films together.",
+      "campus": {
+        "id": "cmp_unilag",
+        "shortName": "UNILAG"
+      },
+      "state": "new",
+      "stateLabel": "Checked with your first event"
+    }
+  },
   "createEarningsStatement": {
     "value": {
       "url": "https://files.mock.nexahub.app/statements/stm_rcyrro.pdf?exp=1798036718898",
       "fileName": "nexa-statement-2026-11-01-to-2026-11-30.pdf",
       "contentType": "application/pdf",
       "expiresAt": "2026-12-23T14:38:38.898Z"
+    }
+  },
+  "createEvent": {
+    "value": {
+      "id": "evt_001nrrngyc",
+      "slug": "evt-001nrrngyc",
+      "kind": "in_person",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "state": "draft",
+      "stateLabel": "Draft",
+      "stateLine": "Only you can see it.",
+      "version": 1,
+      "input": {
+        "title": "",
+        "categorySlug": null,
+        "description": "",
+        "lineup": [],
+        "startsAt": null,
+        "endsAt": null,
+        "doorsAt": null,
+        "venue": null,
+        "online": null,
+        "capacity": null,
+        "ticketTypes": [],
+        "refundPolicy": null,
+        "transfersAllowed": true,
+        "attendeeNamesRequired": false,
+        "questions": [],
+        "minimumAge": null
+      },
+      "images": [],
+      "missing": [
+        {
+          "step": "details",
+          "field": "title",
+          "message": "Give your event a name."
+        }
+      ],
+      "review": {
+        "needed": false,
+        "reasons": []
+      },
+      "reviewNote": null,
+      "preview": null,
+      "sales": null,
+      "campus": null,
+      "can": {
+        "edit": true,
+        "submit": false,
+        "pause": false,
+        "resume": false,
+        "delete": true,
+        "promoCodes": false
+      },
+      "paidBlock": null,
+      "documents": []
+    }
+  },
+  "createEventPromoCode": {
+    "value": {
+      "id": "pro_001nq3df4y",
+      "code": "FRIENDS",
+      "active": true,
+      "label": "₦500 off Regular",
+      "usedLabel": "Used 0 of 1 times",
+      "stateLabel": "On",
+      "input": {
+        "code": "FRIENDS",
+        "percent": null,
+        "amountOff": {
+          "amountKobo": 50000,
+          "currency": "NGN"
+        },
+        "ticketTypeIds": [
+          "tt_design_regular"
+        ],
+        "maxUses": 1,
+        "maxPerPerson": null,
+        "endsAt": null
+      }
     }
   },
   "createImportReportLink": {
@@ -11061,6 +11598,274 @@
       "closedAt": "2026-11-28T11:01:00.000Z"
     }
   },
+  "getEvent": {
+    "value": {
+      "id": "evt_fx_design_night",
+      "slug": "lagos-design-night",
+      "kind": "in_person",
+      "title": "Lagos Design Night",
+      "category": {
+        "key": "arts",
+        "label": "Art, fashion and film",
+        "description": null
+      },
+      "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+      "startsAt": "2027-01-13T17:00:00.000Z",
+      "endsAt": "2027-01-13T21:00:00.000Z",
+      "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+      "place": {
+        "label": "The Zone, Lagos",
+        "city": "Lagos",
+        "stateSlug": "lagos"
+      },
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "priceLabel": "From ₦5,000",
+      "priceFrom": {
+        "amountKobo": 500000,
+        "currency": "NGN"
+      },
+      "state": "published",
+      "stateLabel": null,
+      "availability": "on_sale",
+      "availabilityLabel": null,
+      "minimumAge": null,
+      "campus": null,
+      "description": "An evening of talks, portfolio reviews and music for people who make things. Three designers show how they price, pitch and finish work, then the floor is open.\n\nBring your laptop or a printed portfolio if you want a review.",
+      "gallery": [
+        "https://picsum.photos/seed/nexa-evt-design-2/1280/720"
+      ],
+      "lineup": [
+        {
+          "name": "Adaeze Okafor",
+          "role": "Host, brand designer"
+        }
+      ],
+      "doorsAt": "2027-01-13T16:00:00.000Z",
+      "doorsLabel": "Doors open at 5:00 pm",
+      "venue": {
+        "name": "The Zone",
+        "address": "12 Gbagada Expressway, Gbagada",
+        "landmark": "Opposite the phone market",
+        "city": "Lagos",
+        "stateSlug": "lagos",
+        "stateName": "Lagos",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos%2C%20Lagos%2C%20Nigeria"
+      },
+      "online": null,
+      "ticketTypes": [
+        {
+          "id": "tt_design_regular",
+          "name": "Regular",
+          "description": "Entry and all talks.",
+          "perks": [],
+          "price": {
+            "amountKobo": 500000,
+            "currency": "NGN"
+          },
+          "priceLabel": "₦5,000",
+          "regularPrice": {
+            "amountKobo": 750000,
+            "currency": "NGN"
+          },
+          "earlyBirdLabel": "Early bird, until Tue 5 Jan or first 60 tickets",
+          "seats": 1,
+          "seatsLabel": null,
+          "availability": "on_sale",
+          "availabilityLabel": null,
+          "maxQuantity": 6
+        }
+      ],
+      "refundPolicy": {
+        "key": "until_7_days",
+        "label": "Refunds until 7 days before",
+        "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+      },
+      "transferRule": {
+        "allowed": true,
+        "label": "You can send a ticket to someone else, free."
+      },
+      "questions": [
+        {
+          "id": "q_design_work",
+          "label": "What kind of work do you do?",
+          "kind": "choice",
+          "options": [
+            "Brand"
+          ],
+          "required": true
+        }
+      ],
+      "attendeeNamesRequired": true,
+      "ageNote": null,
+      "documents": [
+        {
+          "id": "ticket_terms",
+          "title": "Ticket terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ],
+      "canBuy": true,
+      "buyBlock": null,
+      "notice": null,
+      "myTickets": 0,
+      "isOrganiser": false,
+      "shareUrl": "https://nexahub.app/events/lagos-design-night",
+      "calendar": {
+        "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Lagos%20Design%20Night&dates=20270113T170000Z%2F20270113T210000Z&location=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos&details=https%3A%2F%2Fnexahub.app%2Fevents%2Flagos-design-night",
+        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_fx_design_night@nexahub.app\r\nDTSTAMP:20270101T135410Z\r\nDTSTART:20270113T170000Z\r\nDTEND:20270113T210000Z\r\nSUMMARY:Lagos Design Night\r\nLOCATION:The Zone\\, 12 Gbagada Expressway\\, Gbagada\\, Lagos\r\nURL:https://nexahub.app/events/lagos-design-night\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+      }
+    }
+  },
+  "getEventOptions": {
+    "value": {
+      "categories": [
+        {
+          "key": "music",
+          "label": "Music and concerts",
+          "description": null
+        }
+      ],
+      "states": [
+        {
+          "key": "abia",
+          "label": "Abia",
+          "description": null
+        }
+      ],
+      "refundPolicies": [
+        {
+          "key": "no_refunds",
+          "label": "No refunds",
+          "description": "The organiser doesn’t refund tickets. If the event is cancelled, you always get all your money back."
+        }
+      ],
+      "when": [
+        {
+          "key": "today",
+          "label": "Today",
+          "description": null
+        }
+      ],
+      "organisers": [
+        {
+          "kind": "seller",
+          "id": "str_temi",
+          "name": "Temi’s Study Hub",
+          "avatarUrl": "https://picsum.photos/seed/nexa-temi/240/240",
+          "paidBlock": {
+            "code": "IDENTITY_REQUIRED",
+            "message": "Verify your identity before you sell paid tickets. Free events are fine now."
+          },
+          "reviewNote": "Nexa looks at your first event."
+        }
+      ],
+      "canCreate": true,
+      "createBlock": null,
+      "documents": [
+        {
+          "id": "event_organiser_terms",
+          "title": "Event organiser terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ],
+      "limits": {
+        "ticketTypes": 10,
+        "perOrder": 10,
+        "questions": 5,
+        "gallery": 6,
+        "lineup": 20,
+        "minimumPrice": {
+          "amountKobo": 10000,
+          "currency": "NGN"
+        },
+        "reservationMinutes": 15
+      },
+      "feeLabel": "Nexa’s fee is 5% + ₦10 per order, from your side. Buyers pay the price you set.",
+      "freeFeeLabel": "Free tickets have no fee.",
+      "transfersAvailable": true,
+      "campusGroups": true,
+      "reviewRule": "Nexa looks at your first event, and at big, expensive or 18+ ones.",
+      "questionRule": "Ask up to 5 questions. Never ask for ID numbers, bank details or passwords.",
+      "onlineRule": "Ticket holders see the link 30 minutes before the start. Nobody else ever does.",
+      "transferRule": "Free transfers, until 1 hour before doors open."
+    }
+  },
+  "getEventSections": {
+    "value": {
+      "state": {
+        "key": "lagos",
+        "label": "Lagos",
+        "description": null
+      },
+      "sections": [
+        {
+          "key": "near_you",
+          "title": "In Lagos",
+          "filters": {
+            "state": "lagos"
+          },
+          "items": [
+            {
+              "id": "evt_fx_comedy",
+              "slug": "mainland-comedy-night",
+              "kind": "in_person",
+              "title": "Mainland Comedy Night",
+              "category": {
+                "key": "comedy",
+                "label": "Comedy and theatre",
+                "description": null
+              },
+              "coverUrl": "https://picsum.photos/seed/evt_fx_comedy/1280/720",
+              "startsAt": "2027-01-10T18:00:00.000Z",
+              "endsAt": "2027-01-10T21:00:00.000Z",
+              "whenLabel": "Sun 10 Jan, 7:00 pm to 10:00 pm",
+              "place": {
+                "label": "Freedom Hall, Lagos",
+                "city": "Lagos",
+                "stateSlug": "lagos"
+              },
+              "organiser": {
+                "kind": "seller",
+                "storeSlug": "amakaskincare",
+                "avatarUrl": "https://picsum.photos/seed/nexa-amaka/240/240",
+                "verified": false,
+                "eventsLine": null,
+                "name": "Amaka Skincare",
+                "badges": []
+              },
+              "priceLabel": "₦4,000",
+              "priceFrom": {
+                "amountKobo": 400000,
+                "currency": "NGN"
+              },
+              "state": "sold_out",
+              "stateLabel": "Sold out",
+              "availability": "sold_out",
+              "availabilityLabel": null,
+              "minimumAge": null,
+              "campus": null
+            }
+          ]
+        }
+      ]
+    }
+  },
   "getExplainers": {
     "value": {
       "version": "2026-12-23",
@@ -11573,6 +12378,70 @@
       ]
     }
   },
+  "getMyEvent": {
+    "value": {
+      "id": "evt_001njknhyq",
+      "slug": "evt-001njknhyq",
+      "kind": "online",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "state": "draft",
+      "stateLabel": "Draft",
+      "stateLine": "Only you can see it.",
+      "version": 1,
+      "input": {
+        "title": "",
+        "categorySlug": null,
+        "description": "",
+        "lineup": [],
+        "startsAt": null,
+        "endsAt": null,
+        "doorsAt": null,
+        "venue": null,
+        "online": null,
+        "capacity": null,
+        "ticketTypes": [],
+        "refundPolicy": null,
+        "transfersAllowed": true,
+        "attendeeNamesRequired": false,
+        "questions": [],
+        "minimumAge": null
+      },
+      "images": [],
+      "missing": [
+        {
+          "step": "details",
+          "field": "title",
+          "message": "Give your event a name."
+        }
+      ],
+      "review": {
+        "needed": false,
+        "reasons": []
+      },
+      "reviewNote": null,
+      "preview": null,
+      "sales": null,
+      "campus": null,
+      "can": {
+        "edit": true,
+        "submit": false,
+        "pause": false,
+        "resume": false,
+        "delete": true,
+        "promoCodes": false
+      },
+      "paidBlock": null,
+      "documents": []
+    }
+  },
   "getMyPost": {
     "value": {
       "id": "post_fx_ad_4",
@@ -11791,6 +12660,147 @@
         "withdraw": false,
         "dispute": false,
         "addInsights": false
+      }
+    }
+  },
+  "getMyTicket": {
+    "value": {
+      "id": "tkt_fx_chidi_1",
+      "state": "transfer_pending",
+      "stateLabel": "Waiting to be accepted",
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "ticketTypeName": "Regular",
+      "seatLabel": null,
+      "holderName": "Chidi Nwosu",
+      "code": "HG6G-9APP",
+      "token": null,
+      "version": 2,
+      "statusLine": "The code stopped working when you sent it. You get a new one if it comes back.",
+      "doorsLabel": "Doors open at 5:00 pm",
+      "venue": {
+        "name": "The Zone",
+        "address": "12 Gbagada Expressway, Gbagada",
+        "landmark": "Opposite the phone market",
+        "city": "Lagos",
+        "stateSlug": "lagos",
+        "stateName": "Lagos",
+        "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos%2C%20Lagos%2C%20Nigeria"
+      },
+      "join": null,
+      "checkIdNote": null,
+      "refundPolicy": {
+        "key": "until_7_days",
+        "label": "Refunds until 7 days before",
+        "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+      },
+      "transfer": {
+        "allowed": false,
+        "label": "You can send it to someone else until Wed 13 Jan, 4:00 pm.",
+        "pending": {
+          "id": "tto_xpxrdn6aerefaham7qcp",
+          "state": "pending",
+          "stateLabel": "Waiting",
+          "direction": "sent",
+          "ticketId": "tkt_fx_chidi_1",
+          "event": {
+            "id": "evt_fx_design_night",
+            "slug": "lagos-design-night",
+            "kind": "in_person",
+            "title": "Lagos Design Night",
+            "category": {
+              "key": "arts",
+              "label": "Art, fashion and film",
+              "description": null
+            },
+            "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+            "startsAt": "2027-01-13T17:00:00.000Z",
+            "endsAt": "2027-01-13T21:00:00.000Z",
+            "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+            "place": {
+              "label": "The Zone, Lagos",
+              "city": "Lagos",
+              "stateSlug": "lagos"
+            },
+            "organiser": {
+              "kind": "seller",
+              "storeSlug": "adaezeprints",
+              "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+              "verified": true,
+              "eventsLine": "1 past event",
+              "name": "Adaeze Prints",
+              "badges": []
+            },
+            "priceLabel": "From ₦5,000",
+            "priceFrom": {
+              "amountKobo": 500000,
+              "currency": "NGN"
+            },
+            "state": "published",
+            "stateLabel": null,
+            "availability": "on_sale",
+            "availabilityLabel": null,
+            "minimumAge": null,
+            "campus": null
+          },
+          "ticketTypeName": "Regular",
+          "seatLabel": null,
+          "otherName": "Ngozi Eze",
+          "message": "They have until Sun 3 Jan, 2:54 pm to accept. Your code doesn’t work while you wait.",
+          "expiresAt": "2027-01-03T13:54:13.592Z",
+          "inviteUrl": null,
+          "ageNote": null,
+          "documents": [],
+          "can": {
+            "accept": false,
+            "cancel": true
+          }
+        }
+      },
+      "orderId": null,
+      "checkedInAt": null,
+      "keepUntil": "2027-01-14T21:00:00.000Z",
+      "calendar": {
+        "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Lagos%20Design%20Night&dates=20270113T170000Z%2F20270113T210000Z&location=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos&details=https%3A%2F%2Fnexahub.app%2Fevents%2Flagos-design-night",
+        "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_fx_design_night@nexahub.app\r\nDTSTAMP:20270101T135413Z\r\nDTSTART:20270113T170000Z\r\nDTEND:20270113T210000Z\r\nSUMMARY:Lagos Design Night\r\nLOCATION:The Zone\\, 12 Gbagada Expressway\\, Gbagada\\, Lagos\r\nURL:https://nexahub.app/events/lagos-design-night\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
       }
     }
   },
@@ -12507,6 +13517,185 @@
         }
       ],
       "showSubscriberCount": true
+    }
+  },
+  "getTicketReservation": {
+    "value": {
+      "id": "rsv_001nnn7xem",
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "state": "released",
+      "expiresAt": "2027-01-01T14:09:13.299Z",
+      "secondsLeft": 0,
+      "quote": {
+        "lines": [
+          {
+            "ticketTypeId": "tt_design_vip",
+            "name": "VIP",
+            "quantity": 2,
+            "unitPrice": {
+              "amountKobo": 2000000,
+              "currency": "NGN"
+            },
+            "total": {
+              "amountKobo": 4000000,
+              "currency": "NGN"
+            },
+            "note": null
+          }
+        ],
+        "subtotal": {
+          "amountKobo": 4000000,
+          "currency": "NGN"
+        },
+        "discount": null,
+        "promo": null,
+        "promoProblem": null,
+        "total": {
+          "amountKobo": 4000000,
+          "currency": "NGN"
+        },
+        "totalLabel": "₦40,000",
+        "free": false,
+        "people": 2
+      },
+      "seats": [
+        {
+          "id": "rsv_001nnn7xem_s1",
+          "ticketTypeName": "VIP",
+          "label": "VIP · Ticket 1"
+        }
+      ],
+      "attendeeNamesRequired": true,
+      "questions": [
+        {
+          "id": "q_design_work",
+          "label": "What kind of work do you do?",
+          "kind": "choice",
+          "options": [
+            "Brand"
+          ],
+          "required": true
+        }
+      ],
+      "refundPolicy": {
+        "key": "until_7_days",
+        "label": "Refunds until 7 days before",
+        "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+      },
+      "ageNote": null,
+      "contactNote": "If you tick this, Adaeze Prints can see your phone number and email, only for this event. Without it they see names and answers.",
+      "documents": [
+        {
+          "id": "ticket_terms",
+          "title": "Ticket terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ],
+      "orderId": null
+    }
+  },
+  "getTicketTransfer": {
+    "value": {
+      "id": "tto_vnkmlyhkpycgpgpy6kuh",
+      "state": "cancelled",
+      "stateLabel": "Taken back",
+      "direction": "sent",
+      "ticketId": "tkt_fx_chidi_1",
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "ticketTypeName": "Regular",
+      "seatLabel": null,
+      "otherName": "Ngozi Eze",
+      "message": "You took it back. Your ticket has a new code.",
+      "expiresAt": "2027-01-03T13:54:13.728Z",
+      "inviteUrl": null,
+      "ageNote": null,
+      "documents": [],
+      "can": {
+        "accept": false,
+        "cancel": false
+      }
     }
   },
   "getTrackingLink": {
@@ -13399,6 +14588,82 @@
       "nextCursor": "cur_2s"
     }
   },
+  "listEventPromoCodes": {
+    "value": {
+      "data": [
+        {
+          "id": "pro_001nq3df4y",
+          "code": "FRIENDS",
+          "active": false,
+          "label": "₦500 off Regular",
+          "usedLabel": "Used 0 of 1 times",
+          "stateLabel": "Off",
+          "input": {
+            "code": "FRIENDS",
+            "percent": null,
+            "amountOff": {
+              "amountKobo": 50000,
+              "currency": "NGN"
+            },
+            "ticketTypeIds": [
+              "tt_design_regular"
+            ],
+            "maxUses": 1,
+            "maxPerPerson": null,
+            "endsAt": null
+          }
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  "listEvents": {
+    "value": {
+      "data": [
+        {
+          "id": "evt_fx_afterdark",
+          "slug": "ankara-after-dark",
+          "kind": "in_person",
+          "title": "Ankara After Dark",
+          "category": {
+            "key": "nightlife",
+            "label": "Parties and nightlife",
+            "description": null
+          },
+          "coverUrl": "https://picsum.photos/seed/evt_fx_afterdark/1280/720",
+          "startsAt": "2027-01-16T20:00:00.000Z",
+          "endsAt": "2027-01-17T02:00:00.000Z",
+          "whenLabel": "Sat 16 Jan, 9:00 pm to 3:00 am",
+          "place": {
+            "label": "Harbour Point, Lagos",
+            "city": "Lagos",
+            "stateSlug": "lagos"
+          },
+          "organiser": {
+            "kind": "seller",
+            "storeSlug": "kemithreads",
+            "avatarUrl": "https://picsum.photos/seed/nexa-kemi/240/240",
+            "verified": false,
+            "eventsLine": "1 past event",
+            "name": "Kemi Threads",
+            "badges": []
+          },
+          "priceLabel": "From ₦10,000",
+          "priceFrom": {
+            "amountKobo": 1000000,
+            "currency": "NGN"
+          },
+          "state": "published",
+          "stateLabel": null,
+          "availability": "on_sale",
+          "availabilityLabel": null,
+          "minimumAge": 18,
+          "campus": null
+        }
+      ],
+      "nextCursor": null
+    }
+  },
   "listImportRows": {
     "value": {
       "data": [
@@ -13807,6 +15072,24 @@
       "nextCursor": null
     }
   },
+  "listMyCampusGroups": {
+    "value": {
+      "data": [
+        {
+          "id": "cgr_fx_games",
+          "name": "UNILAG Games Club",
+          "about": "Board games and sport for everyone on campus, every other Friday.",
+          "campus": {
+            "id": "cmp_unilag",
+            "shortName": "UNILAG"
+          },
+          "state": "approved",
+          "stateLabel": "Approved"
+        }
+      ],
+      "nextCursor": null
+    }
+  },
   "listMyChannels": {
     "value": {
       "data": [
@@ -13822,6 +15105,32 @@
           },
           "unread": 1,
           "readOnlyLine": "Only Adaeze Prints can post here."
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  "listMyEvents": {
+    "value": {
+      "data": [
+        {
+          "id": "evt_fx_afterdark",
+          "title": "Ankara After Dark",
+          "kind": "in_person",
+          "coverUrl": "https://picsum.photos/seed/evt_fx_afterdark/1280/720",
+          "organiser": {
+            "kind": "seller",
+            "storeSlug": "kemithreads",
+            "avatarUrl": "https://picsum.photos/seed/nexa-kemi/240/240",
+            "verified": false,
+            "eventsLine": "1 past event",
+            "name": "Kemi Threads",
+            "badges": []
+          },
+          "state": "published",
+          "stateLabel": "On sale",
+          "whenLabel": "Sat 16 Jan, 9:00 pm to 3:00 am",
+          "salesLabel": "18 of 120 places"
         }
       ],
       "nextCursor": null
@@ -14064,6 +15373,61 @@
           },
           "openInvoiceId": "inv_fx_004",
           "version": 1
+        }
+      ],
+      "nextCursor": null
+    }
+  },
+  "listMyTickets": {
+    "value": {
+      "data": [
+        {
+          "id": "tkt_001o7r6m93",
+          "state": "active",
+          "stateLabel": "Ready",
+          "event": {
+            "id": "evt_fx_design_night",
+            "slug": "lagos-design-night",
+            "kind": "in_person",
+            "title": "Lagos Design Night",
+            "category": {
+              "key": "arts",
+              "label": "Art, fashion and film",
+              "description": null
+            },
+            "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+            "startsAt": "2027-01-13T17:00:00.000Z",
+            "endsAt": "2027-01-13T21:00:00.000Z",
+            "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+            "place": {
+              "label": "The Zone, Lagos",
+              "city": "Lagos",
+              "stateSlug": "lagos"
+            },
+            "organiser": {
+              "kind": "seller",
+              "storeSlug": "adaezeprints",
+              "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+              "verified": true,
+              "eventsLine": "1 past event",
+              "name": "Adaeze Prints",
+              "badges": []
+            },
+            "priceLabel": "From ₦5,000",
+            "priceFrom": {
+              "amountKobo": 500000,
+              "currency": "NGN"
+            },
+            "state": "published",
+            "stateLabel": null,
+            "availability": "on_sale",
+            "availabilityLabel": null,
+            "minimumAge": null,
+            "campus": null
+          },
+          "ticketTypeName": "VIP",
+          "seatLabel": null,
+          "holderName": "Guest 1"
         }
       ],
       "nextCursor": null
@@ -15056,6 +16420,82 @@
       "nextCursor": null
     }
   },
+  "listTicketTransfers": {
+    "value": {
+      "data": [
+        {
+          "id": "tto_xpxrdn6aerefaham7qcp",
+          "state": "pending",
+          "stateLabel": "Waiting",
+          "direction": "received",
+          "ticketId": null,
+          "event": {
+            "id": "evt_fx_design_night",
+            "slug": "lagos-design-night",
+            "kind": "in_person",
+            "title": "Lagos Design Night",
+            "category": {
+              "key": "arts",
+              "label": "Art, fashion and film",
+              "description": null
+            },
+            "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+            "startsAt": "2027-01-13T17:00:00.000Z",
+            "endsAt": "2027-01-13T21:00:00.000Z",
+            "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+            "place": {
+              "label": "The Zone, Lagos",
+              "city": "Lagos",
+              "stateSlug": "lagos"
+            },
+            "organiser": {
+              "kind": "seller",
+              "storeSlug": "adaezeprints",
+              "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+              "verified": true,
+              "eventsLine": "1 past event",
+              "name": "Adaeze Prints",
+              "badges": []
+            },
+            "priceLabel": "From ₦5,000",
+            "priceFrom": {
+              "amountKobo": 500000,
+              "currency": "NGN"
+            },
+            "state": "published",
+            "stateLabel": null,
+            "availability": "on_sale",
+            "availabilityLabel": null,
+            "minimumAge": null,
+            "campus": null
+          },
+          "ticketTypeName": "Regular",
+          "seatLabel": null,
+          "otherName": "Chidi Nwosu",
+          "message": "Accept it by Sun 3 Jan, 2:54 pm. You get your own code. It’s free.",
+          "expiresAt": "2027-01-03T13:54:13.592Z",
+          "inviteUrl": null,
+          "ageNote": null,
+          "documents": [
+            {
+              "id": "ticket_terms",
+              "title": "Ticket terms",
+              "version": 1,
+              "effectiveDate": "2027-01-01",
+              "draft": true,
+              "acceptedVersion": null,
+              "acceptedAt": null
+            }
+          ],
+          "can": {
+            "accept": true,
+            "cancel": true
+          }
+        }
+      ],
+      "nextCursor": null
+    }
+  },
   "listTopClippers": {
     "value": {
       "month": {
@@ -15761,6 +17201,279 @@
       "createdAt": "2026-12-23T14:33:44.776Z"
     }
   },
+  "pauseEventSales": {
+    "value": {
+      "id": "evt_fx_design_night",
+      "slug": "lagos-design-night",
+      "kind": "in_person",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "state": "sales_paused",
+      "stateLabel": "Sales paused",
+      "stateLine": "Nobody can get new tickets. Tickets people have stay valid.",
+      "version": 2,
+      "input": {
+        "title": "Lagos Design Night",
+        "categorySlug": "arts",
+        "description": "An evening of talks, portfolio reviews and music for people who make things. Three designers show how they price, pitch and finish work, then the floor is open.\n\nBring your laptop or a printed portfolio if you want a review.",
+        "lineup": [
+          {
+            "name": "Adaeze Okafor",
+            "role": "Host, brand designer"
+          }
+        ],
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "doorsAt": "2027-01-13T16:00:00.000Z",
+        "venue": {
+          "name": "The Zone",
+          "address": "12 Gbagada Expressway, Gbagada",
+          "landmark": "Opposite the phone market",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "online": null,
+        "capacity": 300,
+        "ticketTypes": [
+          {
+            "description": "Entry and all talks.",
+            "perks": [],
+            "seatsPerTicket": 1,
+            "perOrderLimit": 6,
+            "salesStartAt": null,
+            "salesEndAt": null,
+            "earlyBird": {
+              "price": {
+                "amountKobo": 500000,
+                "currency": "NGN"
+              },
+              "until": "2027-01-05T13:54:15.301Z",
+              "firstTickets": 60
+            },
+            "id": "tt_design_regular",
+            "name": "Regular",
+            "price": {
+              "amountKobo": 750000,
+              "currency": "NGN"
+            },
+            "quantity": 200
+          }
+        ],
+        "refundPolicy": "until_7_days",
+        "transfersAllowed": true,
+        "attendeeNamesRequired": true,
+        "questions": [
+          {
+            "id": "q_design_work",
+            "label": "What kind of work do you do?",
+            "kind": "choice",
+            "options": [
+              "Brand"
+            ],
+            "required": true
+          }
+        ],
+        "minimumAge": null
+      },
+      "images": [
+        {
+          "id": "evt_fx_design_night_cover",
+          "kind": "cover",
+          "url": "https://picsum.photos/seed/evt_fx_design_night/1280/720"
+        }
+      ],
+      "missing": [],
+      "review": {
+        "needed": false,
+        "reasons": []
+      },
+      "reviewNote": null,
+      "preview": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "sales_paused",
+        "stateLabel": "Sales paused",
+        "availability": "paused",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null,
+        "description": "An evening of talks, portfolio reviews and music for people who make things. Three designers show how they price, pitch and finish work, then the floor is open.\n\nBring your laptop or a printed portfolio if you want a review.",
+        "gallery": [
+          "https://picsum.photos/seed/nexa-evt-design-2/1280/720"
+        ],
+        "lineup": [
+          {
+            "name": "Adaeze Okafor",
+            "role": "Host, brand designer"
+          }
+        ],
+        "doorsAt": "2027-01-13T16:00:00.000Z",
+        "doorsLabel": "Doors open at 5:00 pm",
+        "venue": {
+          "name": "The Zone",
+          "address": "12 Gbagada Expressway, Gbagada",
+          "landmark": "Opposite the phone market",
+          "city": "Lagos",
+          "stateSlug": "lagos",
+          "stateName": "Lagos",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos%2C%20Lagos%2C%20Nigeria"
+        },
+        "online": null,
+        "ticketTypes": [
+          {
+            "id": "tt_design_regular",
+            "name": "Regular",
+            "description": "Entry and all talks.",
+            "perks": [],
+            "price": {
+              "amountKobo": 500000,
+              "currency": "NGN"
+            },
+            "priceLabel": "₦5,000",
+            "regularPrice": {
+              "amountKobo": 750000,
+              "currency": "NGN"
+            },
+            "earlyBirdLabel": "Early bird, until Tue 5 Jan or first 60 tickets",
+            "seats": 1,
+            "seatsLabel": null,
+            "availability": "paused",
+            "availabilityLabel": "Sales paused",
+            "maxQuantity": 0
+          }
+        ],
+        "refundPolicy": {
+          "key": "until_7_days",
+          "label": "Refunds until 7 days before",
+          "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+        },
+        "transferRule": {
+          "allowed": true,
+          "label": "You can send a ticket to someone else, free."
+        },
+        "questions": [
+          {
+            "id": "q_design_work",
+            "label": "What kind of work do you do?",
+            "kind": "choice",
+            "options": [
+              "Brand"
+            ],
+            "required": true
+          }
+        ],
+        "attendeeNamesRequired": true,
+        "ageNote": null,
+        "documents": [
+          {
+            "id": "ticket_terms",
+            "title": "Ticket terms",
+            "version": 1,
+            "effectiveDate": "2027-01-01",
+            "draft": true,
+            "acceptedVersion": null,
+            "acceptedAt": null
+          }
+        ],
+        "canBuy": false,
+        "buyBlock": {
+          "code": "EVENT_NOT_PUBLISHED",
+          "message": "The organiser has paused sales. Check back soon."
+        },
+        "notice": null,
+        "myTickets": 0,
+        "isOrganiser": false,
+        "shareUrl": "https://nexahub.app/events/lagos-design-night",
+        "calendar": {
+          "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Lagos%20Design%20Night&dates=20270113T170000Z%2F20270113T210000Z&location=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos&details=https%3A%2F%2Fnexahub.app%2Fevents%2Flagos-design-night",
+          "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_fx_design_night@nexahub.app\r\nDTSTAMP:20270101T135415Z\r\nDTSTART:20270113T170000Z\r\nDTEND:20270113T210000Z\r\nSUMMARY:Lagos Design Night\r\nLOCATION:The Zone\\, 12 Gbagada Expressway\\, Gbagada\\, Lagos\r\nURL:https://nexahub.app/events/lagos-design-night\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        }
+      },
+      "sales": {
+        "label": "32 of 300 places",
+        "percent": 11,
+        "tiers": [
+          {
+            "ticketTypeId": "tt_design_regular",
+            "name": "Regular",
+            "label": "25 of 200",
+            "percent": 13
+          }
+        ],
+        "gross": {
+          "amountKobo": 19700000,
+          "currency": "NGN"
+        },
+        "fee": {
+          "amountKobo": 998000,
+          "currency": "NGN"
+        },
+        "net": {
+          "amountKobo": 18702000,
+          "currency": "NGN"
+        },
+        "heldNote": "We keep this safe until the event is over. Then it goes to your Earnings."
+      },
+      "campus": null,
+      "can": {
+        "edit": false,
+        "submit": false,
+        "pause": false,
+        "resume": true,
+        "delete": false,
+        "promoCodes": true
+      },
+      "paidBlock": null,
+      "documents": [
+        {
+          "id": "event_organiser_terms",
+          "title": "Event organiser terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ]
+    }
+  },
   "paySubscription": {
     "value": {
       "subscription": {
@@ -16158,6 +17871,60 @@
       "address": null
     }
   },
+  "quoteTickets": {
+    "value": {
+      "lines": [
+        {
+          "ticketTypeId": "tt_design_regular",
+          "name": "Regular",
+          "quantity": 2,
+          "unitPrice": {
+            "amountKobo": 500000,
+            "currency": "NGN"
+          },
+          "total": {
+            "amountKobo": 1000000,
+            "currency": "NGN"
+          },
+          "note": "Early bird price"
+        },
+        {
+          "ticketTypeId": "tt_design_vip",
+          "name": "VIP",
+          "quantity": 1,
+          "unitPrice": {
+            "amountKobo": 2000000,
+            "currency": "NGN"
+          },
+          "total": {
+            "amountKobo": 2000000,
+            "currency": "NGN"
+          },
+          "note": null
+        }
+      ],
+      "subtotal": {
+        "amountKobo": 3000000,
+        "currency": "NGN"
+      },
+      "discount": {
+        "amountKobo": 300000,
+        "currency": "NGN"
+      },
+      "promo": {
+        "code": "KAYA10",
+        "label": "10% off"
+      },
+      "promoProblem": null,
+      "total": {
+        "amountKobo": 2700000,
+        "currency": "NGN"
+      },
+      "totalLabel": "₦27,000",
+      "free": false,
+      "people": 3
+    }
+  },
   "recordImportConsent": {
     "value": {
       "id": "icn_9h66gn",
@@ -16228,6 +17995,114 @@
         "reject": false,
         "escalate": false
       }
+    }
+  },
+  "releaseTicketReservation": {
+    "value": {
+      "id": "rsv_002ckmt9dd",
+      "event": {
+        "id": "evt_001nhut634",
+        "slug": "open-studio-evening",
+        "kind": "in_person",
+        "title": "Open Studio Evening",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "file:///cover.jpg",
+        "startsAt": "2027-01-11T13:54:12.559Z",
+        "endsAt": "2027-01-11T16:54:12.559Z",
+        "whenLabel": "Mon 11 Jan, 2:54 pm to 5:54 pm",
+        "place": {
+          "label": "The Studio, Ikeja",
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "Free, or from ₦2,000",
+        "priceFrom": {
+          "amountKobo": 200000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "few_left",
+        "availabilityLabel": "Few left",
+        "minimumAge": null,
+        "campus": null
+      },
+      "state": "released",
+      "expiresAt": "2027-01-01T14:09:12.662Z",
+      "secondsLeft": 0,
+      "quote": {
+        "lines": [
+          {
+            "ticketTypeId": "tt_001o3jdmg6",
+            "name": "Seat",
+            "quantity": 3,
+            "unitPrice": {
+              "amountKobo": 200000,
+              "currency": "NGN"
+            },
+            "total": {
+              "amountKobo": 600000,
+              "currency": "NGN"
+            },
+            "note": null
+          }
+        ],
+        "subtotal": {
+          "amountKobo": 600000,
+          "currency": "NGN"
+        },
+        "discount": null,
+        "promo": null,
+        "promoProblem": null,
+        "total": {
+          "amountKobo": 600000,
+          "currency": "NGN"
+        },
+        "totalLabel": "₦6,000",
+        "free": false,
+        "people": 3
+      },
+      "seats": [
+        {
+          "id": "rsv_002ckmt9dd_s1",
+          "ticketTypeName": "Seat",
+          "label": "Seat · Ticket 1"
+        }
+      ],
+      "attendeeNamesRequired": false,
+      "questions": [],
+      "refundPolicy": {
+        "key": "until_7_days",
+        "label": "Refunds until 7 days before",
+        "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+      },
+      "ageNote": null,
+      "contactNote": "If you tick this, Adaeze Prints can see your phone number and email, only for this event. Without it they see names and answers.",
+      "documents": [
+        {
+          "id": "ticket_terms",
+          "title": "Ticket terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ],
+      "orderId": null
     }
   },
   "removeCampaignAsset": {
@@ -16350,6 +18225,203 @@
       "itemCount": 0,
       "canCheckout": false,
       "problem": null
+    }
+  },
+  "removeEventImage": {
+    "value": {
+      "id": "evt_001wwlk9fw",
+      "slug": "evt-001wwlk9fw",
+      "kind": "in_person",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "state": "draft",
+      "stateLabel": "Draft",
+      "stateLine": "Only you can see it.",
+      "version": 6,
+      "input": {
+        "title": "Open Studio Evening",
+        "categorySlug": "arts",
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "lineup": [],
+        "startsAt": "2027-01-11T13:55:20.710Z",
+        "endsAt": "2027-01-11T16:55:20.710Z",
+        "doorsAt": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "online": null,
+        "capacity": 50,
+        "ticketTypes": [
+          {
+            "id": "tt_001xggyxwp",
+            "name": "Entry",
+            "description": null,
+            "perks": [],
+            "price": {
+              "amountKobo": 200000,
+              "currency": "NGN"
+            },
+            "quantity": 50,
+            "seatsPerTicket": 1,
+            "perOrderLimit": 10,
+            "salesStartAt": null,
+            "salesEndAt": null,
+            "earlyBird": null
+          }
+        ],
+        "refundPolicy": "until_7_days",
+        "transfersAllowed": true,
+        "attendeeNamesRequired": false,
+        "questions": [],
+        "minimumAge": null
+      },
+      "images": [
+        {
+          "id": "evi_001ynlvwfk",
+          "kind": "cover",
+          "url": "file:///c.jpg"
+        }
+      ],
+      "missing": [],
+      "review": {
+        "needed": false,
+        "reasons": []
+      },
+      "reviewNote": null,
+      "preview": {
+        "id": "evt_001wwlk9fw",
+        "slug": "evt-001wwlk9fw",
+        "kind": "in_person",
+        "title": "Open Studio Evening",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "file:///c.jpg",
+        "startsAt": "2027-01-11T13:55:20.710Z",
+        "endsAt": "2027-01-11T16:55:20.710Z",
+        "whenLabel": "Mon 11 Jan, 2:55 pm to 5:55 pm",
+        "place": {
+          "label": "The Studio, Ikeja",
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "₦2,000",
+        "priceFrom": {
+          "amountKobo": 200000,
+          "currency": "NGN"
+        },
+        "state": "draft",
+        "stateLabel": "Draft",
+        "availability": "ended",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null,
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "gallery": [],
+        "lineup": [],
+        "doorsAt": null,
+        "doorsLabel": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos",
+          "stateName": "Lagos",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja%2C%20Lagos%2C%20Nigeria"
+        },
+        "online": null,
+        "ticketTypes": [
+          {
+            "id": "tt_001xggyxwp",
+            "name": "Entry",
+            "description": null,
+            "perks": [],
+            "price": {
+              "amountKobo": 200000,
+              "currency": "NGN"
+            },
+            "priceLabel": "₦2,000",
+            "regularPrice": null,
+            "earlyBirdLabel": null,
+            "seats": 1,
+            "seatsLabel": null,
+            "availability": "ended",
+            "availabilityLabel": "Sales ended",
+            "maxQuantity": 0
+          }
+        ],
+        "refundPolicy": {
+          "key": "until_7_days",
+          "label": "Refunds until 7 days before",
+          "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+        },
+        "transferRule": {
+          "allowed": true,
+          "label": "You can send a ticket to someone else, free."
+        },
+        "questions": [],
+        "attendeeNamesRequired": false,
+        "ageNote": null,
+        "documents": [
+          {
+            "id": "ticket_terms",
+            "title": "Ticket terms",
+            "version": 1,
+            "effectiveDate": "2027-01-01",
+            "draft": true,
+            "acceptedVersion": null,
+            "acceptedAt": null
+          }
+        ],
+        "canBuy": false,
+        "buyBlock": {
+          "code": "EVENT_NOT_PUBLISHED",
+          "message": "Tickets for this event aren’t on sale."
+        },
+        "notice": null,
+        "myTickets": 0,
+        "isOrganiser": false,
+        "shareUrl": "https://nexahub.app/events/evt-001wwlk9fw",
+        "calendar": {
+          "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Open%20Studio%20Evening&dates=20270111T135520Z%2F20270111T165520Z&location=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja&details=https%3A%2F%2Fnexahub.app%2Fevents%2Fevt-001wwlk9fw",
+          "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_001wwlk9fw@nexahub.app\r\nDTSTAMP:20270101T135520Z\r\nDTSTART:20270111T135520Z\r\nDTEND:20270111T165520Z\r\nSUMMARY:Open Studio Evening\r\nLOCATION:The Studio\\, 1 Allen Avenue\\, Ikeja\r\nURL:https://nexahub.app/events/evt-001wwlk9fw\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        }
+      },
+      "sales": null,
+      "campus": null,
+      "can": {
+        "edit": true,
+        "submit": true,
+        "pause": false,
+        "resume": false,
+        "delete": true,
+        "promoCodes": true
+      },
+      "paidBlock": null,
+      "documents": []
     }
   },
   "removeLibraryDevice": {
@@ -17073,6 +19145,130 @@
       "sentTo": "c***@example.com"
     }
   },
+  "reserveTickets": {
+    "value": {
+      "id": "rsv_001n9v7nul",
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "state": "held",
+      "expiresAt": "2027-01-01T14:09:11.485Z",
+      "secondsLeft": 900,
+      "quote": {
+        "lines": [
+          {
+            "ticketTypeId": "tt_design_vip",
+            "name": "VIP",
+            "quantity": 1,
+            "unitPrice": {
+              "amountKobo": 2000000,
+              "currency": "NGN"
+            },
+            "total": {
+              "amountKobo": 2000000,
+              "currency": "NGN"
+            },
+            "note": null
+          }
+        ],
+        "subtotal": {
+          "amountKobo": 2000000,
+          "currency": "NGN"
+        },
+        "discount": {
+          "amountKobo": 200000,
+          "currency": "NGN"
+        },
+        "promo": {
+          "code": "KAYA10",
+          "label": "10% off"
+        },
+        "promoProblem": null,
+        "total": {
+          "amountKobo": 1800000,
+          "currency": "NGN"
+        },
+        "totalLabel": "₦18,000",
+        "free": false,
+        "people": 1
+      },
+      "seats": [
+        {
+          "id": "rsv_001n9v7nul_s1",
+          "ticketTypeName": "VIP",
+          "label": "VIP · Ticket 1"
+        }
+      ],
+      "attendeeNamesRequired": true,
+      "questions": [
+        {
+          "id": "q_design_work",
+          "label": "What kind of work do you do?",
+          "kind": "choice",
+          "options": [
+            "Brand"
+          ],
+          "required": true
+        }
+      ],
+      "refundPolicy": {
+        "key": "until_7_days",
+        "label": "Refunds until 7 days before",
+        "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+      },
+      "ageNote": null,
+      "contactNote": "If you tick this, Adaeze Prints can see your phone number and email, only for this event. Without it they see names and answers.",
+      "documents": [
+        {
+          "id": "ticket_terms",
+          "title": "Ticket terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ],
+      "orderId": null
+    }
+  },
   "resolvePayoutAccount": {
     "value": {
       "resolveId": "rsv_qushct",
@@ -17309,6 +19505,276 @@
         "delete": false
       },
       "createdAt": "2026-12-23T14:33:44.776Z"
+    }
+  },
+  "resumeEventSales": {
+    "value": {
+      "id": "evt_fx_design_night",
+      "slug": "lagos-design-night",
+      "kind": "in_person",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "state": "published",
+      "stateLabel": "On sale",
+      "stateLine": "People can get tickets now.",
+      "version": 3,
+      "input": {
+        "title": "Lagos Design Night",
+        "categorySlug": "arts",
+        "description": "An evening of talks, portfolio reviews and music for people who make things. Three designers show how they price, pitch and finish work, then the floor is open.\n\nBring your laptop or a printed portfolio if you want a review.",
+        "lineup": [
+          {
+            "name": "Adaeze Okafor",
+            "role": "Host, brand designer"
+          }
+        ],
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "doorsAt": "2027-01-13T16:00:00.000Z",
+        "venue": {
+          "name": "The Zone",
+          "address": "12 Gbagada Expressway, Gbagada",
+          "landmark": "Opposite the phone market",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "online": null,
+        "capacity": 300,
+        "ticketTypes": [
+          {
+            "description": "Entry and all talks.",
+            "perks": [],
+            "seatsPerTicket": 1,
+            "perOrderLimit": 6,
+            "salesStartAt": null,
+            "salesEndAt": null,
+            "earlyBird": {
+              "price": {
+                "amountKobo": 500000,
+                "currency": "NGN"
+              },
+              "until": "2027-01-05T13:54:15.301Z",
+              "firstTickets": 60
+            },
+            "id": "tt_design_regular",
+            "name": "Regular",
+            "price": {
+              "amountKobo": 750000,
+              "currency": "NGN"
+            },
+            "quantity": 200
+          }
+        ],
+        "refundPolicy": "until_7_days",
+        "transfersAllowed": true,
+        "attendeeNamesRequired": true,
+        "questions": [
+          {
+            "id": "q_design_work",
+            "label": "What kind of work do you do?",
+            "kind": "choice",
+            "options": [
+              "Brand"
+            ],
+            "required": true
+          }
+        ],
+        "minimumAge": null
+      },
+      "images": [
+        {
+          "id": "evt_fx_design_night_cover",
+          "kind": "cover",
+          "url": "https://picsum.photos/seed/evt_fx_design_night/1280/720"
+        }
+      ],
+      "missing": [],
+      "review": {
+        "needed": false,
+        "reasons": []
+      },
+      "reviewNote": null,
+      "preview": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null,
+        "description": "An evening of talks, portfolio reviews and music for people who make things. Three designers show how they price, pitch and finish work, then the floor is open.\n\nBring your laptop or a printed portfolio if you want a review.",
+        "gallery": [
+          "https://picsum.photos/seed/nexa-evt-design-2/1280/720"
+        ],
+        "lineup": [
+          {
+            "name": "Adaeze Okafor",
+            "role": "Host, brand designer"
+          }
+        ],
+        "doorsAt": "2027-01-13T16:00:00.000Z",
+        "doorsLabel": "Doors open at 5:00 pm",
+        "venue": {
+          "name": "The Zone",
+          "address": "12 Gbagada Expressway, Gbagada",
+          "landmark": "Opposite the phone market",
+          "city": "Lagos",
+          "stateSlug": "lagos",
+          "stateName": "Lagos",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos%2C%20Lagos%2C%20Nigeria"
+        },
+        "online": null,
+        "ticketTypes": [
+          {
+            "id": "tt_design_regular",
+            "name": "Regular",
+            "description": "Entry and all talks.",
+            "perks": [],
+            "price": {
+              "amountKobo": 500000,
+              "currency": "NGN"
+            },
+            "priceLabel": "₦5,000",
+            "regularPrice": {
+              "amountKobo": 750000,
+              "currency": "NGN"
+            },
+            "earlyBirdLabel": "Early bird, until Tue 5 Jan or first 60 tickets",
+            "seats": 1,
+            "seatsLabel": null,
+            "availability": "on_sale",
+            "availabilityLabel": null,
+            "maxQuantity": 6
+          }
+        ],
+        "refundPolicy": {
+          "key": "until_7_days",
+          "label": "Refunds until 7 days before",
+          "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+        },
+        "transferRule": {
+          "allowed": true,
+          "label": "You can send a ticket to someone else, free."
+        },
+        "questions": [
+          {
+            "id": "q_design_work",
+            "label": "What kind of work do you do?",
+            "kind": "choice",
+            "options": [
+              "Brand"
+            ],
+            "required": true
+          }
+        ],
+        "attendeeNamesRequired": true,
+        "ageNote": null,
+        "documents": [
+          {
+            "id": "ticket_terms",
+            "title": "Ticket terms",
+            "version": 1,
+            "effectiveDate": "2027-01-01",
+            "draft": true,
+            "acceptedVersion": null,
+            "acceptedAt": null
+          }
+        ],
+        "canBuy": true,
+        "buyBlock": null,
+        "notice": null,
+        "myTickets": 0,
+        "isOrganiser": false,
+        "shareUrl": "https://nexahub.app/events/lagos-design-night",
+        "calendar": {
+          "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Lagos%20Design%20Night&dates=20270113T170000Z%2F20270113T210000Z&location=The%20Zone%2C%2012%20Gbagada%20Expressway%2C%20Gbagada%2C%20Lagos&details=https%3A%2F%2Fnexahub.app%2Fevents%2Flagos-design-night",
+          "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_fx_design_night@nexahub.app\r\nDTSTAMP:20270101T135415Z\r\nDTSTART:20270113T170000Z\r\nDTEND:20270113T210000Z\r\nSUMMARY:Lagos Design Night\r\nLOCATION:The Zone\\, 12 Gbagada Expressway\\, Gbagada\\, Lagos\r\nURL:https://nexahub.app/events/lagos-design-night\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        }
+      },
+      "sales": {
+        "label": "32 of 300 places",
+        "percent": 11,
+        "tiers": [
+          {
+            "ticketTypeId": "tt_design_regular",
+            "name": "Regular",
+            "label": "25 of 200",
+            "percent": 13
+          }
+        ],
+        "gross": {
+          "amountKobo": 19700000,
+          "currency": "NGN"
+        },
+        "fee": {
+          "amountKobo": 998000,
+          "currency": "NGN"
+        },
+        "net": {
+          "amountKobo": 18702000,
+          "currency": "NGN"
+        },
+        "heldNote": "We keep this safe until the event is over. Then it goes to your Earnings."
+      },
+      "campus": null,
+      "can": {
+        "edit": false,
+        "submit": false,
+        "pause": true,
+        "resume": false,
+        "delete": false,
+        "promoCodes": true
+      },
+      "paidBlock": null,
+      "documents": [
+        {
+          "id": "event_organiser_terms",
+          "title": "Event organiser terms",
+          "version": 1,
+          "effectiveDate": "2027-01-01",
+          "draft": true,
+          "acceptedVersion": null,
+          "acceptedAt": null
+        }
+      ]
     }
   },
   "resumeSubscription": {
@@ -18248,6 +20714,205 @@
       }
     }
   },
+  "submitEvent": {
+    "value": {
+      "id": "evt_001nmq4rl6",
+      "slug": "evt-001nmq4rl6",
+      "kind": "in_person",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "adaezeprints",
+        "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+        "verified": true,
+        "eventsLine": "1 past event",
+        "name": "Adaeze Prints",
+        "badges": []
+      },
+      "state": "in_review",
+      "stateLabel": "In review",
+      "stateLine": "Nexa is looking at it. We’ll tell you as soon as it’s decided.",
+      "version": 5,
+      "input": {
+        "title": "Open Studio Evening",
+        "categorySlug": "arts",
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "lineup": [],
+        "startsAt": "2027-01-11T13:54:14.977Z",
+        "endsAt": "2027-01-11T16:54:14.977Z",
+        "doorsAt": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "online": null,
+        "capacity": 501,
+        "ticketTypes": [
+          {
+            "id": "tt_001oefqe3f",
+            "name": "Entry",
+            "description": null,
+            "perks": [],
+            "price": {
+              "amountKobo": 200000,
+              "currency": "NGN"
+            },
+            "quantity": 50,
+            "seatsPerTicket": 1,
+            "perOrderLimit": 10,
+            "salesStartAt": null,
+            "salesEndAt": null,
+            "earlyBird": null
+          }
+        ],
+        "refundPolicy": "until_7_days",
+        "transfersAllowed": true,
+        "attendeeNamesRequired": false,
+        "questions": [],
+        "minimumAge": null
+      },
+      "images": [
+        {
+          "id": "evi_001pna6vle",
+          "kind": "cover",
+          "url": "file:///c.jpg"
+        }
+      ],
+      "missing": [],
+      "review": {
+        "needed": true,
+        "reasons": [
+          "It’s a big event."
+        ]
+      },
+      "reviewNote": null,
+      "preview": {
+        "id": "evt_001nmq4rl6",
+        "slug": "evt-001nmq4rl6",
+        "kind": "in_person",
+        "title": "Open Studio Evening",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "file:///c.jpg",
+        "startsAt": "2027-01-11T13:54:14.977Z",
+        "endsAt": "2027-01-11T16:54:14.977Z",
+        "whenLabel": "Mon 11 Jan, 2:54 pm to 5:54 pm",
+        "place": {
+          "label": "The Studio, Ikeja",
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "₦2,000",
+        "priceFrom": {
+          "amountKobo": 200000,
+          "currency": "NGN"
+        },
+        "state": "in_review",
+        "stateLabel": "In review",
+        "availability": "ended",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null,
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "gallery": [],
+        "lineup": [],
+        "doorsAt": null,
+        "doorsLabel": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos",
+          "stateName": "Lagos",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja%2C%20Lagos%2C%20Nigeria"
+        },
+        "online": null,
+        "ticketTypes": [
+          {
+            "id": "tt_001oefqe3f",
+            "name": "Entry",
+            "description": null,
+            "perks": [],
+            "price": {
+              "amountKobo": 200000,
+              "currency": "NGN"
+            },
+            "priceLabel": "₦2,000",
+            "regularPrice": null,
+            "earlyBirdLabel": null,
+            "seats": 1,
+            "seatsLabel": null,
+            "availability": "ended",
+            "availabilityLabel": "Sales ended",
+            "maxQuantity": 0
+          }
+        ],
+        "refundPolicy": {
+          "key": "until_7_days",
+          "label": "Refunds until 7 days before",
+          "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+        },
+        "transferRule": {
+          "allowed": true,
+          "label": "You can send a ticket to someone else, free."
+        },
+        "questions": [],
+        "attendeeNamesRequired": false,
+        "ageNote": null,
+        "documents": [
+          {
+            "id": "ticket_terms",
+            "title": "Ticket terms",
+            "version": 1,
+            "effectiveDate": "2027-01-01",
+            "draft": true,
+            "acceptedVersion": null,
+            "acceptedAt": null
+          }
+        ],
+        "canBuy": false,
+        "buyBlock": {
+          "code": "EVENT_NOT_PUBLISHED",
+          "message": "Tickets for this event aren’t on sale."
+        },
+        "notice": null,
+        "myTickets": 0,
+        "isOrganiser": false,
+        "shareUrl": "https://nexahub.app/events/evt-001nmq4rl6",
+        "calendar": {
+          "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Open%20Studio%20Evening&dates=20270111T135414Z%2F20270111T165414Z&location=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja&details=https%3A%2F%2Fnexahub.app%2Fevents%2Fevt-001nmq4rl6",
+          "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_001nmq4rl6@nexahub.app\r\nDTSTAMP:20270101T135414Z\r\nDTSTART:20270111T135414Z\r\nDTEND:20270111T165414Z\r\nSUMMARY:Open Studio Evening\r\nLOCATION:The Studio\\, 1 Allen Avenue\\, Ikeja\r\nURL:https://nexahub.app/events/evt-001nmq4rl6\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        }
+      },
+      "sales": null,
+      "campus": null,
+      "can": {
+        "edit": false,
+        "submit": false,
+        "pause": false,
+        "resume": false,
+        "delete": false,
+        "promoCodes": true
+      },
+      "paidBlock": null,
+      "documents": []
+    }
+  },
   "submitStudentId": {
     "value": {
       "status": "pending",
@@ -18551,6 +21216,67 @@
       "kind": "faculty",
       "hours": null,
       "status": "suggested"
+    }
+  },
+  "transferTicket": {
+    "value": {
+      "id": "tto_hue4rvkkj74n44eaytuw",
+      "state": "pending",
+      "stateLabel": "Waiting",
+      "direction": "sent",
+      "ticketId": "tkt_fx_chidi_1",
+      "event": {
+        "id": "evt_fx_design_night",
+        "slug": "lagos-design-night",
+        "kind": "in_person",
+        "title": "Lagos Design Night",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": "https://picsum.photos/seed/evt_fx_design_night/1280/720",
+        "startsAt": "2027-01-13T17:00:00.000Z",
+        "endsAt": "2027-01-13T21:00:00.000Z",
+        "whenLabel": "Wed 13 Jan, 6:00 pm to 10:00 pm",
+        "place": {
+          "label": "The Zone, Lagos",
+          "city": "Lagos",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "adaezeprints",
+          "avatarUrl": "https://picsum.photos/seed/nexa-adaeze/240/240",
+          "verified": true,
+          "eventsLine": "1 past event",
+          "name": "Adaeze Prints",
+          "badges": []
+        },
+        "priceLabel": "From ₦5,000",
+        "priceFrom": {
+          "amountKobo": 500000,
+          "currency": "NGN"
+        },
+        "state": "published",
+        "stateLabel": null,
+        "availability": "on_sale",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null
+      },
+      "ticketTypeName": "Regular",
+      "seatLabel": null,
+      "otherName": "+234 804 *** 0000",
+      "message": "Share the link with them. Only that phone number can take the ticket, until Sun 3 Jan, 2:54 pm.",
+      "expiresAt": "2027-01-03T13:54:14.017Z",
+      "inviteUrl": "https://nexahub.app/ticket-transfers/tto_hue4rvkkj74n44eaytuw",
+      "ageNote": null,
+      "documents": [],
+      "can": {
+        "accept": false,
+        "cancel": true
+      }
     }
   },
   "undoFeedFeedback": {
@@ -19042,6 +21768,218 @@
       "canSend": true,
       "cannotSendReason": null,
       "updatedAt": "2026-11-29T09:00:00.001Z"
+    }
+  },
+  "updateEvent": {
+    "value": {
+      "id": "evt_001zvf9hhq",
+      "slug": "evt-001zvf9hhq",
+      "kind": "in_person",
+      "organiser": {
+        "kind": "seller",
+        "storeSlug": "amakaskincare",
+        "avatarUrl": "https://picsum.photos/seed/nexa-amaka/240/240",
+        "verified": false,
+        "eventsLine": null,
+        "name": "Amaka Skincare",
+        "badges": []
+      },
+      "state": "draft",
+      "stateLabel": "Draft",
+      "stateLine": "Only you can see it.",
+      "version": 2,
+      "input": {
+        "title": "Open Studio Evening",
+        "categorySlug": "arts",
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "lineup": [],
+        "startsAt": "2027-01-11T13:54:15.058Z",
+        "endsAt": "2027-01-11T16:54:15.058Z",
+        "doorsAt": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "online": null,
+        "capacity": 50,
+        "ticketTypes": [
+          {
+            "id": "tt_00207n6txy",
+            "name": "Free",
+            "description": null,
+            "perks": [],
+            "price": null,
+            "quantity": 20,
+            "seatsPerTicket": 1,
+            "perOrderLimit": 10,
+            "salesStartAt": null,
+            "salesEndAt": null,
+            "earlyBird": null
+          }
+        ],
+        "refundPolicy": "until_7_days",
+        "transfersAllowed": true,
+        "attendeeNamesRequired": false,
+        "questions": [],
+        "minimumAge": null
+      },
+      "images": [],
+      "missing": [
+        {
+          "step": "details",
+          "field": "cover",
+          "message": "Add a cover picture."
+        }
+      ],
+      "review": {
+        "needed": false,
+        "reasons": []
+      },
+      "reviewNote": null,
+      "preview": {
+        "id": "evt_001zvf9hhq",
+        "slug": "evt-001zvf9hhq",
+        "kind": "in_person",
+        "title": "Open Studio Evening",
+        "category": {
+          "key": "arts",
+          "label": "Art, fashion and film",
+          "description": null
+        },
+        "coverUrl": null,
+        "startsAt": "2027-01-11T13:54:15.058Z",
+        "endsAt": "2027-01-11T16:54:15.058Z",
+        "whenLabel": "Mon 11 Jan, 2:54 pm to 5:54 pm",
+        "place": {
+          "label": "The Studio, Ikeja",
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "organiser": {
+          "kind": "seller",
+          "storeSlug": "amakaskincare",
+          "avatarUrl": "https://picsum.photos/seed/nexa-amaka/240/240",
+          "verified": false,
+          "eventsLine": null,
+          "name": "Amaka Skincare",
+          "badges": []
+        },
+        "priceLabel": "Free",
+        "priceFrom": null,
+        "state": "draft",
+        "stateLabel": "Draft",
+        "availability": "ended",
+        "availabilityLabel": null,
+        "minimumAge": null,
+        "campus": null,
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "gallery": [],
+        "lineup": [],
+        "doorsAt": null,
+        "doorsLabel": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos",
+          "stateName": "Lagos",
+          "mapUrl": "https://www.google.com/maps/search/?api=1&query=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja%2C%20Lagos%2C%20Nigeria"
+        },
+        "online": null,
+        "ticketTypes": [
+          {
+            "id": "tt_00207n6txy",
+            "name": "Free",
+            "description": null,
+            "perks": [],
+            "price": null,
+            "priceLabel": "Free",
+            "regularPrice": null,
+            "earlyBirdLabel": null,
+            "seats": 1,
+            "seatsLabel": null,
+            "availability": "ended",
+            "availabilityLabel": "Sales ended",
+            "maxQuantity": 0
+          }
+        ],
+        "refundPolicy": {
+          "key": "until_7_days",
+          "label": "Refunds until 7 days before",
+          "description": "You can get your money back until 7 days before the start. If the event is cancelled, you always get all your money back."
+        },
+        "transferRule": {
+          "allowed": true,
+          "label": "You can send a ticket to someone else, free."
+        },
+        "questions": [],
+        "attendeeNamesRequired": false,
+        "ageNote": null,
+        "documents": [
+          {
+            "id": "ticket_terms",
+            "title": "Ticket terms",
+            "version": 1,
+            "effectiveDate": "2027-01-01",
+            "draft": true,
+            "acceptedVersion": null,
+            "acceptedAt": null
+          }
+        ],
+        "canBuy": false,
+        "buyBlock": {
+          "code": "EVENT_NOT_PUBLISHED",
+          "message": "Tickets for this event aren’t on sale."
+        },
+        "notice": null,
+        "myTickets": 0,
+        "isOrganiser": false,
+        "shareUrl": "https://nexahub.app/events/evt-001zvf9hhq",
+        "calendar": {
+          "googleUrl": "https://calendar.google.com/calendar/render?action=TEMPLATE&text=Open%20Studio%20Evening&dates=20270111T135415Z%2F20270111T165415Z&location=The%20Studio%2C%201%20Allen%20Avenue%2C%20Ikeja&details=https%3A%2F%2Fnexahub.app%2Fevents%2Fevt-001zvf9hhq",
+          "ics": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Nexa Hub//Events//EN\r\nBEGIN:VEVENT\r\nUID:evt_001zvf9hhq@nexahub.app\r\nDTSTAMP:20270101T135415Z\r\nDTSTART:20270111T135415Z\r\nDTEND:20270111T165415Z\r\nSUMMARY:Open Studio Evening\r\nLOCATION:The Studio\\, 1 Allen Avenue\\, Ikeja\r\nURL:https://nexahub.app/events/evt-001zvf9hhq\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        }
+      },
+      "sales": null,
+      "campus": null,
+      "can": {
+        "edit": true,
+        "submit": false,
+        "pause": false,
+        "resume": false,
+        "delete": true,
+        "promoCodes": false
+      },
+      "paidBlock": null,
+      "documents": []
+    }
+  },
+  "updateEventPromoCode": {
+    "value": {
+      "id": "pro_001nq3df4y",
+      "code": "FRIENDS",
+      "active": false,
+      "label": "₦500 off Regular",
+      "usedLabel": "Used 0 of 1 times",
+      "stateLabel": "Off",
+      "input": {
+        "code": "FRIENDS",
+        "percent": null,
+        "amountOff": {
+          "amountKobo": 50000,
+          "currency": "NGN"
+        },
+        "ticketTypeIds": [
+          "tt_design_regular"
+        ],
+        "maxUses": 1,
+        "maxPerPerson": null,
+        "endsAt": null
+      }
     }
   },
   "updateLeaderboardPrivacy": {

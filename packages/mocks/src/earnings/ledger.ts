@@ -109,6 +109,14 @@ export const LEDGER_ACCOUNTS: LedgerAccountDef[] = [
     perSeller: true,
     inUse: true,
   },
+  {
+    key: 'event_proceeds',
+    name: 'Event proceeds',
+    description: 'Ticket money kept for organisers until their event is over and settled (R15).',
+    normalSide: 'credit',
+    perSeller: true,
+    inUse: true,
+  },
 ];
 
 export const accountDef = (key: LedgerAccountKey) => LEDGER_ACCOUNTS.find((a) => a.key === key)!;

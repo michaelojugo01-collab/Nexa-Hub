@@ -13,3 +13,4 @@ export function createMockBackend(): never {
 }
 
 export function setMockLogger() {}
+export function setTicketHash() {}

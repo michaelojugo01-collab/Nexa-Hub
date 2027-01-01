@@ -86,6 +86,8 @@ export { bankFixtures, UNSUPPORTED_BANK_CODE } from './fixtures/banks';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';
 export { setMockLogger, type MockLogger } from './log';
+export { MockEventServer } from './events/server';
+export { eventPublicKey, readTicketToken, setTicketHash } from './events/tokens';
 export {
   DEFAULT_CATALOGUE_PRODUCTS,
   DEFAULT_CATALOGUE_STORES,

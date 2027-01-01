@@ -1,3 +1,5 @@
+import '@nexa/mocks/late-december';
+
 import { router as appRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 

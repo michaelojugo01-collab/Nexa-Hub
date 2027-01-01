@@ -2,6 +2,7 @@ import type {
   Category,
   DiscoverHome,
   HomeCollectionSection,
+  HomeEventSection,
   HomePostSection,
   HomeSection,
   ProductPage,
@@ -179,6 +180,12 @@ export class MockSearchServer {
 
   setCollectionsSource(source: () => Promise<HomeCollectionSection | null>) {
     this.collectionsSource = source;
+  }
+
+  /** R15: Home's "Events near you" (null while the flag is off or there are none). */
+  private eventsSource: (() => Promise<HomeEventSection | null>) | null = null;
+  setEventsSource(source: () => Promise<HomeEventSection | null>) {
+    this.eventsSource = source;
   }
 
   /** R3: Home's "From creators you support" (posts from the memberships mock). */
@@ -857,6 +864,8 @@ export class MockSearchServer {
         });
       }
     }
+    const events = await this.eventsSource?.();
+    if (events) sections.push(events);
     if (viewer.viewerId && this.supportedSource) {
       const posts = await this.supportedSource(viewer.viewerId);
       if (posts.length) {

@@ -1,3 +1,5 @@
+import '@nexa/mocks/late-december';
+
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { api, mockServer } from '@/lib/api/client';

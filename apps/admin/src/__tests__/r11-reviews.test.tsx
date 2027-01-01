@@ -1,3 +1,5 @@
+import '@nexa/mocks/late-december';
+
 import { createMockBackend } from '@nexa/mocks';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

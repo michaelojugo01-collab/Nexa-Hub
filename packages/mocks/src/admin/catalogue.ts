@@ -470,6 +470,26 @@ export const FLAG_CATALOGUE: {
     module: 'R12',
   },
   {
+    key: 'events',
+    name: 'Events and tickets',
+    description:
+      'Events, tickets and reservations. Part A only: no check-in, refunds or payouts of ticket money yet. Keep off.',
+    module: 'R15',
+  },
+  {
+    key: 'eventTransfers',
+    name: 'Ticket transfers',
+    description: 'Free ticket transfers to another person. Needs Events.',
+    module: 'R15',
+  },
+  {
+    key: 'eventEarlyPayouts',
+    name: 'Early event payouts',
+    description:
+      'Part of the ticket money before the event, for trusted organisers (not built yet).',
+    module: 'R15',
+  },
+  {
     key: 'campaigns',
     name: 'Campaigns',
     description:

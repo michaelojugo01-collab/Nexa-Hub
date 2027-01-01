@@ -1,4 +1,5 @@
 import { CAMPAIGN_RULES } from '../campaigns/rules';
+import { EVENT_RULES } from '../events/rules';
 import { CAMPUS_SAFETY_TIPS, ORIGINAL_WORK_RULE } from '../campus/data';
 import {
   DEVICE_REMOVAL_COOLDOWN_DAYS,
@@ -199,6 +200,40 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         ],
       },
     );
+  }
+  if (flagOn('events')) {
+    const r = EVENT_RULES;
+    out.push(
+      {
+        id: 'event_money',
+        title: 'How ticket money works',
+        paragraphs: [
+          'Buyers pay the price they see. Nexa’s fee, 5% + ₦10 per order, comes from your side. Free tickets have no fee.',
+          'We keep the money safe until the event is over, so people can be refunded if it’s cancelled. Then it goes to your Earnings.',
+          'If you cancel, everyone gets all their money back.',
+        ],
+      },
+      {
+        id: 'event_refund_policies',
+        title: 'Refund policies',
+        paragraphs: [
+          'Each event has one policy, and buyers see it before they pay: no refunds, refunds until 7 days before, or refunds until 24 hours before.',
+          'Whatever the policy, a cancelled event is always refunded in full.',
+          'It can’t be made stricter after tickets are sold.',
+        ],
+      },
+    );
+    if (flagOn('eventTransfers'))
+      out.push({
+        id: 'ticket_transfers',
+        title: 'Sending a ticket to someone',
+        paragraphs: [
+          'It’s free. Send it to a Nexa username, or to a phone number if they’re new here.',
+          'Your QR code stops working as soon as you send it. They get a new one when they accept.',
+          `They have ${r.transferHours} hours to accept. After that, or if you cancel, the ticket is yours again.`,
+          'Only take a ticket from someone you know, inside Nexa. A screenshot of a QR code can’t be trusted.',
+        ],
+      });
   }
   if (flagOn('campaigns')) {
     const r = CAMPAIGN_RULES;
@@ -743,6 +778,22 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Leaderboards are here',
     body: 'See the top earners this month. If you sell, your sales figures stay hidden unless you show them.',
     action: { label: 'See leaderboards', href: '/leaderboards' },
+  },
+  {
+    id: 'ann-events',
+    flag: 'events',
+    screen: 'discover',
+    title: 'Events are here',
+    body: 'Find something to do, get your ticket and show the code at the door. It works without internet.',
+    action: { label: 'See events', href: '/events' },
+  },
+  {
+    id: 'ann-events-organiser',
+    flag: 'events',
+    screen: 'store_tab',
+    title: 'Sell tickets on Nexa',
+    body: 'Free or paid, in person or online. Create your event in a few steps.',
+    action: { label: 'Create an event', href: '/seller/events' },
   },
   {
     id: 'ann-campaigns',

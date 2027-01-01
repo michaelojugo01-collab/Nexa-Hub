@@ -410,6 +410,12 @@ export class MockCampaignServer {
     );
   }
 
+  /** R15: an approved brand can organise events. */
+  async brandRecord(userId: string) {
+    await this.ensureLoaded();
+    return this.db.brands[userId] ?? null;
+  }
+
   // ── Budget ────────────────────────────────────────────────────────────────
 
   private postsOf(campaignId: string) {

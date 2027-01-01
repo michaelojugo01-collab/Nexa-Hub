@@ -281,6 +281,7 @@ const ENTRY_LABEL: Record<AdminPayout['entries'][number]['type'], string> = {
   ambassador: 'Ambassador pay',
   airdrop: 'Airdrop',
   campaign: 'Campaign pay',
+  ticket: 'Event tickets',
 };
 
 const HISTORY_LABEL: Record<string, string> = {

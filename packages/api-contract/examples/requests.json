@@ -1,4 +1,16 @@
 {
+  "acceptTicketTransfer": {
+    "value": {
+      "confirmAge": true,
+      "acceptances": [
+        {
+          "documentId": "ticket_terms",
+          "version": 1
+        }
+      ],
+      "appVersion": "1.0.0"
+    }
+  },
   "actOnReturn": {
     "value": {
       "reason": "The photos show the right item."
@@ -22,6 +34,13 @@
   "addDisputeNote": {
     "value": {
       "note": "Here is more."
+    }
+  },
+  "addEventImage": {
+    "value": {
+      "kind": "cover",
+      "contentType": "image/jpeg",
+      "sizeBytes": 1000
     }
   },
   "addServiceSaleNote": {
@@ -545,6 +564,31 @@
       }
     }
   },
+  "checkoutTickets": {
+    "value": {
+      "attendees": [
+        {
+          "seatId": "rsv_001nm7uuju_s1",
+          "name": "Guest 1"
+        }
+      ],
+      "answers": [
+        {
+          "questionId": "q_design_work",
+          "answer": "Brand"
+        }
+      ],
+      "shareContacts": false,
+      "confirmAge": true,
+      "acceptances": [
+        {
+          "documentId": "ticket_terms",
+          "version": 1
+        }
+      ],
+      "appVersion": "1.0.0"
+    }
+  },
   "claimReward": {
     "value": {
       "size": "L",
@@ -579,6 +623,42 @@
   "createCampaign": {
     "value": {
       "type": "ugc_views"
+    }
+  },
+  "createCampusGroup": {
+    "value": {
+      "name": "UNILAG Film Society",
+      "about": "We watch and make short films together."
+    }
+  },
+  "createEvent": {
+    "value": {
+      "kind": "in_person",
+      "organiserKind": "seller",
+      "organiserId": "str_adaeze",
+      "acceptances": [
+        {
+          "documentId": "event_organiser_terms",
+          "version": 1
+        }
+      ],
+      "appVersion": "1.0.0"
+    }
+  },
+  "createEventPromoCode": {
+    "value": {
+      "code": "friends",
+      "percent": null,
+      "amountOff": {
+        "amountKobo": 50000,
+        "currency": "NGN"
+      },
+      "ticketTypeIds": [
+        "tt_design_regular"
+      ],
+      "maxUses": 1,
+      "maxPerPerson": null,
+      "endsAt": null
     }
   },
   "createPost": {
@@ -669,6 +749,11 @@
       "expectedVersion": 6
     }
   },
+  "pauseEventSales": {
+    "value": {
+      "expectedVersion": 1
+    }
+  },
   "publishImportDrafts": {
     "value": {
       "productIds": [
@@ -684,6 +769,17 @@
   "putPayoutAccount": {
     "value": {
       "resolveId": "rsv_qushct"
+    }
+  },
+  "quoteTickets": {
+    "value": {
+      "items": [
+        {
+          "ticketTypeId": "tt_design_regular",
+          "quantity": 2
+        }
+      ],
+      "promoCode": " kaya10 "
     }
   },
   "recordImportConsent": {
@@ -728,9 +824,29 @@
   "requestRestockAlert": {
     "value": {}
   },
+  "reserveTickets": {
+    "value": {
+      "items": [
+        {
+          "ticketTypeId": "tt_design_vip",
+          "quantity": 1
+        }
+      ],
+      "promoCode": "KAYA10",
+      "expectedTotal": {
+        "amountKobo": 1800000,
+        "currency": "NGN"
+      }
+    }
+  },
   "resumeCampaign": {
     "value": {
       "expectedVersion": 7
+    }
+  },
+  "resumeEventSales": {
+    "value": {
+      "expectedVersion": 2
     }
   },
   "saveAnalyticsDashboard": {
@@ -843,6 +959,23 @@
       "confirmed": true
     }
   },
+  "submitEvent": {
+    "value": {
+      "expectedVersion": 4,
+      "acceptances": [
+        {
+          "documentId": "event_organiser_terms",
+          "version": 1
+        }
+      ],
+      "appVersion": "1.0.0"
+    }
+  },
+  "transferTicket": {
+    "value": {
+      "username": "@Ngozi"
+    }
+  },
   "updateAddress": {
     "value": {
       "name": "Chidi Test",
@@ -898,6 +1031,79 @@
   "updateConversation": {
     "value": {
       "muted": true
+    }
+  },
+  "updateEvent": {
+    "value": {
+      "expectedVersion": 1,
+      "input": {
+        "title": "Open Studio Evening",
+        "categorySlug": "arts",
+        "description": "Come and see how the prints are made, and try one yourself.",
+        "lineup": [],
+        "startsAt": "2026-12-31T13:54:14.854Z",
+        "endsAt": "2027-01-11T16:54:14.862Z",
+        "doorsAt": null,
+        "venue": {
+          "name": "The Studio",
+          "address": "1 Allen Avenue",
+          "landmark": null,
+          "city": "Ikeja",
+          "stateSlug": "lagos"
+        },
+        "online": null,
+        "capacity": 50,
+        "ticketTypes": [
+          {
+            "id": null,
+            "name": "A",
+            "description": null,
+            "perks": [],
+            "price": {
+              "amountKobo": 5000,
+              "currency": "NGN"
+            },
+            "quantity": 10,
+            "seatsPerTicket": 1,
+            "perOrderLimit": 10,
+            "salesStartAt": null,
+            "salesEndAt": null,
+            "earlyBird": null
+          }
+        ],
+        "refundPolicy": "until_7_days",
+        "transfersAllowed": true,
+        "attendeeNamesRequired": false,
+        "questions": [
+          {
+            "id": null,
+            "label": "What is your BVN?",
+            "kind": "text",
+            "options": [],
+            "required": true
+          }
+        ],
+        "minimumAge": null
+      }
+    }
+  },
+  "updateEventPromoCode": {
+    "value": {
+      "active": false,
+      "input": {
+        "code": "FRIENDS",
+        "percent": null,
+        "amountOff": {
+          "amountKobo": 50000,
+          "currency": "NGN"
+        },
+        "ticketTypeIds": [
+          "tt_design_regular"
+        ],
+        "maxUses": 1,
+        "maxPerPerson": null,
+        "endsAt": null
+      }
     }
   },
   "updateLeaderboardPrivacy": {

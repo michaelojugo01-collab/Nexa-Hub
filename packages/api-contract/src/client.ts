@@ -51,6 +51,92 @@ export type CampaignEstimateRequest = Schemas['CampaignEstimateRequest'];
 export type CampaignMoney = Schemas['CampaignMoney'];
 export type MyCampaign = Schemas['MyCampaign'];
 export type MyCampaignPage = Schemas['MyCampaignPage'];
+export type EventKind = Schemas['EventKind'];
+export type EventState = Schemas['EventState'];
+export type EventRefundPolicyKey = Schemas['EventRefundPolicyKey'];
+export type EventOrganiserKind = Schemas['EventOrganiserKind'];
+export type EventTicketState = Schemas['EventTicketState'];
+export type TicketAvailability = Schemas['TicketAvailability'];
+export type TicketTransferState = Schemas['TicketTransferState'];
+export type EventBlock = Schemas['EventBlock'];
+export type EventChoice = Schemas['EventChoice'];
+export type EventOrganiserOption = Schemas['EventOrganiserOption'];
+export type EventLimits = Schemas['EventLimits'];
+export type EventOptions = Schemas['EventOptions'];
+export type EventPolicyOption = Schemas['EventPolicyOption'];
+export type EventPlace = Schemas['EventPlace'];
+export type EventOrganiser = Schemas['EventOrganiser'];
+export type HostedEventSummary = Schemas['HostedEventSummary'];
+export type HostedEventPage = Schemas['HostedEventPage'];
+export type EventSection = Schemas['EventSection'];
+export type EventSectionFilters = Schemas['EventSectionFilters'];
+export type EventSections = Schemas['EventSections'];
+export type EventVenue = Schemas['EventVenue'];
+export type EventOnline = Schemas['EventOnline'];
+export type EventPerson = Schemas['EventPerson'];
+export type EventQuestion = Schemas['EventQuestion'];
+export type EventTicketType = Schemas['EventTicketType'];
+export type EventRefundPolicy = Schemas['EventRefundPolicy'];
+export type EventTransferRule = Schemas['EventTransferRule'];
+export type EventNotice = Schemas['EventNotice'];
+export type EventCalendar = Schemas['EventCalendar'];
+export type HostedEventFields = Schemas['HostedEventFields'];
+export type HostedEvent = Schemas['HostedEvent'];
+export type TicketSelectionItem = Schemas['TicketSelectionItem'];
+export type TicketSelection = Schemas['TicketSelection'];
+export type TicketReservationCreate = Schemas['TicketReservationCreate'];
+export type TicketQuoteLine = Schemas['TicketQuoteLine'];
+export type TicketPromoApplied = Schemas['TicketPromoApplied'];
+export type TicketQuote = Schemas['TicketQuote'];
+export type TicketSeat = Schemas['TicketSeat'];
+export type TicketReservationState = Schemas['TicketReservationState'];
+export type TicketReservation = Schemas['TicketReservation'];
+export type TicketAttendee = Schemas['TicketAttendee'];
+export type TicketAnswer = Schemas['TicketAnswer'];
+export type TicketCheckout = Schemas['TicketCheckout'];
+export type TicketCheckoutResult = Schemas['TicketCheckoutResult'];
+export type EventTicketSummary = Schemas['EventTicketSummary'];
+export type EventTicketPage = Schemas['EventTicketPage'];
+export type EventTicketJoin = Schemas['EventTicketJoin'];
+export type EventTicketTransfer = Schemas['EventTicketTransfer'];
+export type EventTicketFields = Schemas['EventTicketFields'];
+export type EventTicket = Schemas['EventTicket'];
+export type TicketTransferCreate = Schemas['TicketTransferCreate'];
+export type TicketTransferAccept = Schemas['TicketTransferAccept'];
+export type TicketTransfer = Schemas['TicketTransfer'];
+export type TicketTransferActions = Schemas['TicketTransferActions'];
+export type TicketTransferPage = Schemas['TicketTransferPage'];
+export type CampusGroup = Schemas['CampusGroup'];
+export type CampusGroupCreate = Schemas['CampusGroupCreate'];
+export type CampusGroupPage = Schemas['CampusGroupPage'];
+export type EventVenueInput = Schemas['EventVenueInput'];
+export type EventOnlineInput = Schemas['EventOnlineInput'];
+export type EventEarlyBird = Schemas['EventEarlyBird'];
+export type EventTicketTypeInput = Schemas['EventTicketTypeInput'];
+export type EventQuestionInput = Schemas['EventQuestionInput'];
+export type EventInput = Schemas['EventInput'];
+export type EventCreate = Schemas['EventCreate'];
+export type EventUpdate = Schemas['EventUpdate'];
+export type EventVersion = Schemas['EventVersion'];
+export type EventSubmit = Schemas['EventSubmit'];
+export type EventStep = Schemas['EventStep'];
+export type EventProblem = Schemas['EventProblem'];
+export type EventReviewRule = Schemas['EventReviewRule'];
+export type EventActions = Schemas['EventActions'];
+export type EventTierSales = Schemas['EventTierSales'];
+export type EventSales = Schemas['EventSales'];
+export type EventImage = Schemas['EventImage'];
+export type EventImageCreate = Schemas['EventImageCreate'];
+export type EventImageCreated = Schemas['EventImageCreated'];
+export type MyEvent = Schemas['MyEvent'];
+export type MyEventSummary = Schemas['MyEventSummary'];
+export type MyEventPage = Schemas['MyEventPage'];
+export type PromoCode = Schemas['PromoCode'];
+export type PromoCodeInput = Schemas['PromoCodeInput'];
+export type PromoCodeUpdate = Schemas['PromoCodeUpdate'];
+export type PromoCodePage = Schemas['PromoCodePage'];
+export type OrderTicket = Schemas['OrderTicket'];
+export type HomeEventSection = Schemas['HomeEventSection'];
 export type CampaignSubmitRequest = Schemas['CampaignSubmitRequest'];
 export type CampaignJoinRequest = Schemas['CampaignJoinRequest'];
 export type SocialAccount = Schemas['SocialAccount'];
@@ -1231,7 +1317,7 @@ export function createApiClient(options: ApiClientOptions) {
     getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
     listEarningsTransactions: (
       query: {
-        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral' | 'campaign';
+        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral' | 'campaign' | 'ticket';
         cursor?: string;
         limit?: number;
       } = {},
@@ -1937,6 +2023,108 @@ export function createApiClient(options: ApiClientOptions) {
         body,
       }),
     getBrand: () => request<BrandAccount>('GET', '/v1/me/brand'),
+
+    // R15 events and tickets (proposed, `events`; 404 while it is off). Not trackEvents (F11).
+    getEventOptions: () => request<EventOptions>('GET', '/v1/ticketing/options'),
+    getEventSections: (state?: string) =>
+      request<EventSections>('GET', '/v1/ticketing/home', { query: { state } }),
+    listEvents: (
+      query: {
+        q?: string;
+        state?: string;
+        category?: string;
+        when?: string;
+        kind?: EventKind;
+        free?: boolean;
+        minPriceKobo?: number;
+        maxPriceKobo?: number;
+        campus?: string;
+        store?: string;
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<HostedEventPage>('GET', '/v1/ticketing/events', { query }),
+    getEvent: (id: string) =>
+      request<HostedEvent>('GET', `/v1/ticketing/events/${encodeURIComponent(id)}`),
+    quoteTickets: (id: string, body: TicketSelection) =>
+      request<TicketQuote>('POST', `/v1/ticketing/events/${encodeURIComponent(id)}/quote`, {
+        body,
+      }),
+    reserveTickets: (id: string, body: TicketReservationCreate, idempotencyKey: string) =>
+      request<TicketReservation>(
+        'POST',
+        `/v1/ticketing/events/${encodeURIComponent(id)}/reservations`,
+        { body, headers: { 'Idempotency-Key': idempotencyKey } },
+      ),
+    getTicketReservation: (id: string) =>
+      request<TicketReservation>('GET', `/v1/ticketing/reservations/${encodeURIComponent(id)}`),
+    releaseTicketReservation: (id: string) =>
+      request<TicketReservation>('DELETE', `/v1/ticketing/reservations/${encodeURIComponent(id)}`),
+    checkoutTickets: (id: string, body: TicketCheckout, idempotencyKey: string) =>
+      request<TicketCheckoutResult>(
+        'POST',
+        `/v1/ticketing/reservations/${encodeURIComponent(id)}/checkout`,
+        { body, headers: { 'Idempotency-Key': idempotencyKey } },
+      ),
+    listMyTickets: (
+      query: {
+        group?: 'upcoming' | 'past';
+        orderId?: string;
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<EventTicketPage>('GET', '/v1/me/tickets', { query }),
+    getMyTicket: (id: string) =>
+      request<EventTicket>('GET', `/v1/me/tickets/${encodeURIComponent(id)}`),
+    transferTicket: (id: string, body: TicketTransferCreate) =>
+      request<TicketTransfer>('POST', `/v1/me/tickets/${encodeURIComponent(id)}/transfer`, {
+        body,
+      }),
+    listTicketTransfers: (query: { cursor?: string; limit?: number } = {}) =>
+      request<TicketTransferPage>('GET', '/v1/ticketing/transfers', { query }),
+    getTicketTransfer: (id: string) =>
+      request<TicketTransfer>('GET', `/v1/ticketing/transfers/${encodeURIComponent(id)}`),
+    acceptTicketTransfer: (id: string, body: TicketTransferAccept) =>
+      request<EventTicket>('POST', `/v1/ticketing/transfers/${encodeURIComponent(id)}/accept`, {
+        body,
+      }),
+    cancelTicketTransfer: (id: string) =>
+      request<TicketTransfer>('POST', `/v1/ticketing/transfers/${encodeURIComponent(id)}/cancel`),
+    listMyCampusGroups: () => request<CampusGroupPage>('GET', '/v1/me/campus-groups'),
+    createCampusGroup: (body: CampusGroupCreate) =>
+      request<CampusGroup>('POST', '/v1/me/campus-groups', { body }),
+    listMyEvents: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyEventPage>('GET', '/v1/me/events', { query }),
+    createEvent: (body: EventCreate) => request<MyEvent>('POST', '/v1/me/events', { body }),
+    getMyEvent: (id: string) => request<MyEvent>('GET', `/v1/me/events/${encodeURIComponent(id)}`),
+    updateEvent: (id: string, body: EventUpdate) =>
+      request<MyEvent>('PATCH', `/v1/me/events/${encodeURIComponent(id)}`, { body }),
+    deleteEvent: (id: string) => request<void>('DELETE', `/v1/me/events/${encodeURIComponent(id)}`),
+    addEventImage: (id: string, body: EventImageCreate) =>
+      request<EventImageCreated>('POST', `/v1/me/events/${encodeURIComponent(id)}/images`, {
+        body,
+      }),
+    removeEventImage: (id: string, imageId: string) =>
+      request<MyEvent>(
+        'DELETE',
+        `/v1/me/events/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`,
+      ),
+    submitEvent: (id: string, body: EventSubmit) =>
+      request<MyEvent>('POST', `/v1/me/events/${encodeURIComponent(id)}/submit`, { body }),
+    setEventSales: (id: string, action: 'pause' | 'resume', expectedVersion: number) =>
+      request<MyEvent>('POST', `/v1/me/events/${encodeURIComponent(id)}/${action}`, {
+        body: { expectedVersion },
+      }),
+    listEventPromoCodes: (id: string) =>
+      request<PromoCodePage>('GET', `/v1/me/events/${encodeURIComponent(id)}/promo-codes`),
+    createEventPromoCode: (id: string, body: PromoCodeInput) =>
+      request<PromoCode>('POST', `/v1/me/events/${encodeURIComponent(id)}/promo-codes`, { body }),
+    updateEventPromoCode: (id: string, codeId: string, body: PromoCodeUpdate) =>
+      request<PromoCode>(
+        'PATCH',
+        `/v1/me/events/${encodeURIComponent(id)}/promo-codes/${encodeURIComponent(codeId)}`,
+        { body },
+      ),
     applyBrand: (body: BrandApplication) => request<BrandAccount>('PUT', '/v1/me/brand', { body }),
     listTopClippers: (query: { month?: string; cursor?: string; limit?: number } = {}) =>
       request<ClipperBoard>('GET', '/v1/leaderboards/clippers', { query }),

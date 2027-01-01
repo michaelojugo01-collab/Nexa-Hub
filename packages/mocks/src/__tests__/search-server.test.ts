@@ -271,6 +271,7 @@ describe('only public, live content', () => {
     for (const section of (await viewer.getDiscoverHome()).sections) {
       if (
         section.type === 'categories' ||
+        section.type === 'events' ||
         section.type === 'from_creators_you_support' ||
         section.type === 'featured_collections'
       )

@@ -65,6 +65,12 @@ export const defaultFlags = {
   brandAccounts: false,
   /** Checking accounts and views through a platform's API (R14 Part B). Needs `campaigns`. */
   campaignApiVerification: false,
+  /** Events and tickets (R15): Events, tickets with a QR code, hosting an event. */
+  events: false,
+  /** Early payouts for trusted organisers (R15 Part B). Needs `events`. */
+  eventEarlyPayouts: false,
+  /** Sending a ticket to someone else, free (R15). Needs `events`. */
+  eventTransfers: false,
   /** Leaderboards on Discover (R10): top creators and trending products, seller opt-out. */
   leaderboards: false,
   /** Featured collections (R10): Discover rail, Home section, collection pages. */

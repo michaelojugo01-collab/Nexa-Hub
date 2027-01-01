@@ -308,6 +308,7 @@ function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void })
 }
 
 function Balances({ summary: s }: { summary: EarningsSummary }) {
+  const events = useFeatureFlag('events');
   return (
     <View className="gap-3" testID="earnings-balances">
       <Card className="gap-2 border-border-strong py-6">
@@ -350,7 +351,9 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
             <InfoButton explainer="service_escrow" testID="earnings-escrow-info" />
           </View>
           <Amount value={s.inEscrow} size="lg" testID="earnings-escrow" />
-          <Text className="text-xs text-text-muted">{copy.earnings.inEscrowBody}</Text>
+          <Text className="text-xs text-text-muted">
+            {events ? copy.earnings.inEscrowEvents : copy.earnings.inEscrowBody}
+          </Text>
         </Card>
       ) : null}
     </View>

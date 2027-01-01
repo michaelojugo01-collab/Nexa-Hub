@@ -6,6 +6,7 @@ import type {
   EarningsTransaction,
   Me,
   NoPayoutReason,
+  OrderType,
   Payout,
   PayoutAccount,
   PayoutDetail,
@@ -134,6 +135,10 @@ export const CAMPAIGN_UNDER_18_NOTE =
 const CAMPAIGN_AGE_NOTE =
   'Campaign pay can be received from age 18. We’ll keep your campaign earnings until then.';
 
+/** R15: the fee rule and where ticket money waits, in words. */
+export const TICKET_FEE_LABEL = '5% + ₦10 per order';
+export const TICKET_HELD_LABEL = 'Paid after the event';
+
 export type Entry = {
   id: string;
   sellerId: string;
@@ -147,7 +152,8 @@ export type Entry = {
     | 'airdrop'
     | 'referral'
     | 'ambassador'
-    | 'campaign';
+    | 'campaign'
+    | 'ticket';
   /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
   tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
@@ -175,6 +181,8 @@ export type Entry = {
    * approves or the 72-hour timer ends (`releaseService`); status `in_escrow`, no date.
    */
   inEscrow?: boolean;
+  /** R15: a ticket order of this event; its money waits in `event_proceeds`, not escrow. */
+  event?: { eventId: string };
   /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
   adjustmentId?: string;
   /** R12: `airdropId:sellerId`, so approving or retrying never pays twice. */
@@ -885,6 +893,8 @@ export class MockEarningsServer {
     return (
       user.roles.includes('seller') ||
       this.entriesOf(user.id).some(needsIdentity) ||
+      // R15: brands and campus groups sell tickets without a store.
+      this.entriesOf(user.id).some((e) => e.type === 'ticket') ||
       (await this.r8Payee(user.id)) ||
       (await this.isCampaignPayee(user.id))
     );
@@ -1212,7 +1222,9 @@ export class MockEarningsServer {
           ? FEE_LABEL
           : e.type === 'tip'
             ? TIP_FEE_LABEL
-            : null,
+            : e.type === 'ticket'
+              ? TICKET_FEE_LABEL
+              : null,
       order: e.tip ? null : e.order,
       tip: e.tip ? { orderId: e.tip.orderId, visibility: e.tip.visibility } : null,
       buyerFirstName: e.buyerFirstName,
@@ -1339,11 +1351,14 @@ export class MockEarningsServer {
   ): Promise<MockResult<EarningsTransaction[]>> {
     const { user, error } = await this.payee(authorization);
     if (error) return error;
-    if (type && !['sale', 'tip', 'refund', 'payout', 'referral', 'campaign'].includes(type)) {
+    if (
+      type &&
+      !['sale', 'tip', 'refund', 'payout', 'referral', 'campaign', 'ticket'].includes(type)
+    ) {
       return err(
         400,
         'VALIDATION_ERROR',
-        'type must be sale, tip, refund, payout, referral or campaign.',
+        'type must be sale, tip, refund, payout, referral, campaign or ticket.',
       );
     }
     const rows = [
@@ -1358,6 +1373,7 @@ export class MockEarningsServer {
           (type === 'refund' && (t.type === 'refund' || t.type === 'reversal')) ||
           (type === 'payout' && t.type === 'payout') ||
           (type === 'campaign' && t.type === 'campaign') ||
+          (type === 'ticket' && t.type === 'ticket') ||
           // R8: referral commission and ambassador pay share one filter.
           (type === 'referral' && (t.type === 'referral' || t.type === 'ambassador')),
       )
@@ -1620,13 +1636,19 @@ export class MockEarningsServer {
   /** Every entry of a seller (copies). Analytics builds its money figures from exactly these. */
   async analyticsEntries(sellerId: string) {
     await this.ensureLoaded();
-    // Seller analytics are about the seller's own sales: R8 and campaign money is not in them.
+    // Seller analytics are about the seller's own sales: R8, campaign and ticket money is not in
+    // them (an event shows its own sales).
     return this.entriesOf(sellerId)
       .filter(
         (
           e,
-        ): e is Entry & { type: Exclude<Entry['type'], 'referral' | 'ambassador' | 'campaign'> } =>
-          e.type !== 'referral' && e.type !== 'ambassador' && e.type !== 'campaign',
+        ): e is Entry & {
+          type: Exclude<Entry['type'], 'referral' | 'ambassador' | 'campaign' | 'ticket'>;
+        } =>
+          e.type !== 'referral' &&
+          e.type !== 'ambassador' &&
+          e.type !== 'campaign' &&
+          e.type !== 'ticket',
       )
       .map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
   }
@@ -1733,7 +1755,7 @@ export class MockEarningsServer {
   async recordSale(order: {
     id: string;
     /** R1: a tip becomes a `tip` entry (fee on the amount paid); bundles are sales. */
-    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'campaign' | 'service';
+    type?: OrderType;
     tip?: { visibility: 'public' | 'private' };
     userId: string;
     productId: string;
@@ -1744,7 +1766,8 @@ export class MockEarningsServer {
     sellerNetKobo: number;
   }) {
     // R14: an owner funding a campaign isn't a sale; the campaigns mock records it.
-    if (order.type === 'campaign') return;
+    // R15: the events mock records ticket money (organisers without a store too).
+    if (order.type === 'campaign' || order.type === 'ticket') return;
     await this.ensureLoaded();
     if (Object.values(this.db.entries).some((e) => e.order?.id === order.id)) return;
     const stores = await this.options.stores.allStoreRecords();
@@ -1915,6 +1938,73 @@ export class MockEarningsServer {
     await this.ensureLoaded();
     const s = this.saleOf(orderId);
     return s ? { inEscrow: !!s.inEscrow, netKobo: s.netKobo, status: this.statusOf(s) } : null;
+  }
+
+  // ── R15 hook (the events mock) ───────────────────────────────────────────
+
+  /**
+   * A paid ticket order, once per order: the organiser's share waits in `event_proceeds` until
+   * the event is settled (Part B). Never a sale for levels, referrals or seller analytics.
+   */
+  async recordTicketSales(
+    sales: {
+      orderId: string;
+      eventId: string;
+      organiserId: string;
+      grossKobo: number;
+      feeKobo: number;
+      title: string;
+      buyerId: string;
+      /** Fixtures only: a time in the past. */
+      at?: number;
+    }[],
+  ) {
+    await this.ensureLoaded();
+    const known = new Set(Object.values(this.db.entries).map((e) => e.order?.id));
+    for (const s of sales) {
+      if (known.has(s.orderId)) continue;
+      if (
+        ![s.grossKobo, s.feeKobo].every((k) => Number.isSafeInteger(k) && k >= 0) ||
+        s.feeKobo > s.grossKobo
+      ) {
+        throw new Error(`Bad ticket amounts: ${s.orderId}`);
+      }
+      const buyer = await this.options.auth.findUserById(s.buyerId);
+      const id = this.id('txn');
+      const at = s.at ?? this.now();
+      known.add(s.orderId);
+      this.db.entries[id] = {
+        id,
+        sellerId: s.organiserId,
+        type: 'ticket',
+        grossKobo: s.grossKobo,
+        feeKobo: s.feeKobo,
+        netKobo: s.grossKobo - s.feeKobo,
+        createdAt: at,
+        availableAt: at + PHYSICAL_HELD_PLACEHOLDER_MS,
+        inEscrow: true,
+        releaseLabel: TICKET_HELD_LABEL,
+        event: { eventId: s.eventId },
+        payoutId: null,
+        order: { id: s.orderId, productId: '', productTitle: s.title },
+        buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
+        buyerId: s.buyerId,
+        note: null,
+      };
+    }
+    await this.persist();
+  }
+
+  /** One event's ticket money as recorded here (sums are the server's). */
+  async eventMoney(eventId: string) {
+    await this.ensureLoaded();
+    const rows = Object.values(this.db.entries).filter((e) => e.event?.eventId === eventId);
+    const add = (pick: (e: Entry) => number) => rows.reduce((n, e) => n + pick(e), 0);
+    return {
+      grossKobo: add((e) => e.grossKobo),
+      feeKobo: add((e) => e.feeKobo),
+      netKobo: add((e) => e.netKobo),
+    };
   }
 
   // ── F9 hook (the notifications mock) ──────────────────────────────────────
@@ -2243,7 +2333,11 @@ export class MockEarningsServer {
     // R8: a referral commission sits in referral_payable until it is available (pending, or
     // held while the referral is reviewed); then it moves to the person's available balance.
     const accountOf = (e: Entry, b: Exclude<Bucket, 'in_payout'>): LedgerAccountKey =>
-      e.type === 'referral' && b !== 'available' ? 'referral_payable' : BUCKET_ACCOUNT[b];
+      e.type === 'referral' && b !== 'available'
+        ? 'referral_payable'
+        : e.type === 'ticket' && b === 'held'
+          ? 'event_proceeds'
+          : BUCKET_ACCOUNT[b];
     const seller = (e: Entry, b: Exclude<Bucket, 'in_payout'>) => ({
       account: accountOf(e, b),
       sellerId: e.sellerId,
@@ -2261,7 +2355,7 @@ export class MockEarningsServer {
       let cur = j.entryState.get(e.id);
       if (!cur) {
         const first: Exclude<Bucket, 'in_payout'> =
-          e.availableAt <= e.createdAt ? 'available' : 'pending';
+          e.type === 'ticket' ? 'held' : e.availableAt <= e.createdAt ? 'available' : 'pending';
         const lines =
           e.type === 'adjustment' || e.type === 'airdrop' || e.type === 'ambassador'
             ? [
@@ -2283,7 +2377,7 @@ export class MockEarningsServer {
                 : [
                     signed('payments_clearing', null, e.grossKobo, 'debit'),
                     signed('platform_revenue', null, e.feeKobo, 'credit'),
-                    signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
+                    signed(accountOf(e, first), e.sellerId, e.netKobo, 'credit'),
                   ];
         j.post({
           at: e.createdAt,
@@ -2294,25 +2388,27 @@ export class MockEarningsServer {
               ? `airdrop:${e.airdropKey}`
               : `${e.type}:${e.id}`,
           description:
-            e.type === 'sale'
-              ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
-              : e.type === 'tip'
-                ? 'Tip received'
-                : e.type === 'subscription'
-                  ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
-                  : e.type === 'refund'
-                    ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
-                    : e.type === 'reversal'
-                      ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                      : e.type === 'referral'
-                        ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
-                        : e.type === 'ambassador'
-                          ? `Ambassador pay: ${e.note ?? ''}`.trim()
-                          : e.type === 'airdrop'
-                            ? (e.note ?? 'Nexa airdrop')
-                            : e.type === 'campaign'
-                              ? `${e.note ?? 'Campaign'}${e.netKobo < 0 ? ' (cancelled)' : ''}`
-                              : `Adjustment: ${e.note ?? ''}`.trim(),
+            e.type === 'ticket'
+              ? `Tickets: ${e.order?.productTitle ?? ''}`
+              : e.type === 'sale'
+                ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
+                : e.type === 'tip'
+                  ? 'Tip received'
+                  : e.type === 'subscription'
+                    ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
+                    : e.type === 'refund'
+                      ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
+                      : e.type === 'reversal'
+                        ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
+                        : e.type === 'referral'
+                          ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
+                          : e.type === 'ambassador'
+                            ? `Ambassador pay: ${e.note ?? ''}`.trim()
+                            : e.type === 'airdrop'
+                              ? (e.note ?? 'Nexa airdrop')
+                              : e.type === 'campaign'
+                                ? `${e.note ?? 'Campaign'}${e.netKobo < 0 ? ' (cancelled)' : ''}`
+                                : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });

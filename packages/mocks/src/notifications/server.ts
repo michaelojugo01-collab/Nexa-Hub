@@ -170,21 +170,24 @@ export class MockNotificationServer {
       this.send({ event: 'security_new_sign_in', userId, target: { type: 'inbox', id: null } }),
     );
     orders?.onFulfilled((o) =>
-      // R3: a renewal is told as `renewal` (an order-paid message for every month is noise).
-      o.type === 'subscription' && o.subscription?.kind === 'renewal'
-        ? this.send({
-            event: 'renewal',
-            userId: o.userId,
-            target: { type: 'subscription', id: o.subscription.subscriptionId },
-            productTitle: `${o.subscription.storeName} membership`,
-          })
-        : this.send({
-            event: 'order_paid',
-            userId: o.userId,
-            target: { type: 'order', id: o.id },
-            productTitle: o.productTitle,
-            amountKobo: o.priceKobo,
-          }),
+      // R15: `ticket_confirmed` says it, with the tickets.
+      o.type === 'ticket'
+        ? undefined
+        : // R3: a renewal is told as `renewal` (an order-paid message for every month is noise).
+          o.type === 'subscription' && o.subscription?.kind === 'renewal'
+          ? this.send({
+              event: 'renewal',
+              userId: o.userId,
+              target: { type: 'subscription', id: o.subscription.subscriptionId },
+              productTitle: `${o.subscription.storeName} membership`,
+            })
+          : this.send({
+              event: 'order_paid',
+              userId: o.userId,
+              target: { type: 'order', id: o.id },
+              productTitle: o.productTitle,
+              amountKobo: o.priceKobo,
+            }),
     );
     earnings?.onEvent((e) => {
       if (e.type === 'sale') {
@@ -640,6 +643,22 @@ export class MockNotificationServer {
         return { title: `${product} is closed`, body: e.detail ?? 'Tap to see the statement.' };
       case 'brand_reviewed':
         return { title: 'Your brand account', body: e.detail ?? 'We checked your details.' };
+      // R15: `productTitle` is the event; `detail` is the server's sentence. No amounts.
+      case 'ticket_confirmed':
+        return { title: `You’re going to ${product}`, body: e.detail ?? 'Tap to see your ticket.' };
+      case 'ticket_transfer':
+        return { title: product, body: e.detail ?? 'There’s news about a ticket transfer.' };
+      case 'event_reminder':
+        return { title: `${product} is coming up`, body: e.detail ?? 'Your ticket is ready.' };
+      case 'event_reviewed':
+        return { title: `Nexa reviewed ${product}`, body: e.detail ?? 'Tap to see the result.' };
+      case 'event_sale':
+        return {
+          title: 'New tickets sold',
+          body: `${e.detail ?? 'Someone is coming'} · ${product}`,
+        };
+      case 'event_sold_out':
+        return { title: product, body: e.detail ?? 'A ticket type is sold out.' };
       case 'airdrop_received':
         return {
           title: 'Nexa sent you money',
@@ -1253,6 +1272,36 @@ export class MockNotificationServer {
         productTitle: 'Clip my logo lessons',
       },
       brand_reviewed: { target: { type: 'brand', id: null }, productTitle: 'Sabi Sounds' },
+      ticket_confirmed: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_1' },
+        productTitle: 'Lagos Design Night',
+        detail: 'Your 2 tickets are in Tickets.',
+      },
+      ticket_transfer: {
+        target: { type: 'ticket_transfer', id: 'tto_fx_to_chidi' },
+        productTitle: 'Mainland Comedy Night',
+        detail: 'Tunde is sending you a ticket.',
+      },
+      event_reminder: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_1' },
+        productTitle: 'Lagos Design Night',
+        detail: 'It starts in 24 hours.',
+      },
+      event_reviewed: {
+        target: { type: 'my_event', id: 'evt_fx_changes' },
+        productTitle: 'Freelance Pricing Workshop',
+        detail: 'Nexa asked for a few changes.',
+      },
+      event_sale: {
+        target: { type: 'my_event', id: 'evt_fx_design_night' },
+        productTitle: 'Lagos Design Night',
+        detail: 'Chidi bought 2 tickets',
+      },
+      event_sold_out: {
+        target: { type: 'my_event', id: 'evt_fx_design_night' },
+        productTitle: 'Lagos Design Night',
+        detail: 'Early Regular is sold out.',
+      },
       airdrop_received: {
         target: { type: 'earnings', id: null },
         amountKobo: 1_500_000,

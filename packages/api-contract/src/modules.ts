@@ -26,6 +26,7 @@ export const API_MODULES = [
   { key: 'reviews', name: 'Reviews and badges' },
   { key: 'earner', name: 'Levels, challenges and rewards' },
   { key: 'campaigns', name: 'Campaigns' },
+  { key: 'events', name: 'Events and tickets' },
 ] as const;
 
 export type ApiModule = (typeof API_MODULES)[number]['key'];
@@ -33,6 +34,7 @@ export type ApiModes = Partial<Record<ApiModule, ApiMode>>;
 
 /** First match wins. A test holds this against every path in the contract. */
 const RULES: [RegExp, ApiModule][] = [
+  [/^ticketing|^me\/(events|tickets|campus-groups)(\/|$)/, 'events'],
   // Inside a store, a person or an order, but another part's work
   [/^stores\/[^/]+\/products/, 'catalogue'],
   [/^(stores\/[^/]+\/|me\/)tips?(-settings)?(\/|$)|^stores\/[^/]+\/supporters/, 'tips'],

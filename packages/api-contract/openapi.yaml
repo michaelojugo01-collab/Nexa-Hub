@@ -65,6 +65,8 @@ tags:
     description: Earner levels, leaderboards, challenges, rewards and airdrops (R12; all proposed).
   - name: Campaigns
     description: Clipping and UGC campaigns, submissions, social accounts and brand accounts (R14; all proposed, `docs/r14-spec.md`).
+  - name: Events
+    description: Events and tickets, transfers, campus groups and promo codes (R15; all proposed, `docs/r15-spec.md`). Not the behaviour events of `POST /v1/events`.
   - name: Notifications
     description: Inbox, devices and preferences. The server's worker picks channels.
   - name: Chat
@@ -5027,7 +5029,7 @@ paths:
           description: sale; refund (refunds and reversals); payout. Omit for all.
           schema:
             type: string
-            enum: [sale, tip, refund, payout, referral, campaign]
+            enum: [sale, tip, refund, payout, referral, campaign, ticket]
         - name: cursor
           in: query
           required: false
@@ -18706,7 +18708,7 @@ paths:
         in: path
         required: true
         schema: {type: string}
-      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -19491,7 +19493,7 @@ paths:
         in: path
         required: true
         schema: {type: string}
-      - {$ref: '#/components/parameters/IdempotencyKey'}
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -20191,6 +20193,1554 @@ paths:
                 INVALID_STATE:
                   value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
 
+  /v1/ticketing/options:
+    get:
+      tags: [Events]
+      operationId: getEventOptions
+      x-error-codes: [FEATURE_OFF]
+      summary: Choices and limits for event forms and filters (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Labels, limits, categories, states and who this person can organise as. The app holds none of them itself.'
+      security:
+      - {}
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Choices and limits for event forms and filters
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getEventOptions'
+              schema: {$ref: '#/components/schemas/EventOptions'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/ticketing/home:
+    get:
+      tags: [Events]
+      operationId: getEventSections
+      x-error-codes: [FEATURE_OFF]
+      summary: Event sections for Discover (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). This weekend, near you (by the state asked for, never the phone’s location), free, online and campus. Empty sections are left out; unknown keys are drawn like any other.'
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: state
+        in: query
+        description: 'A state slug from the options.'
+        schema: {type: string}
+      responses:
+        '200':
+          description: Event sections for Discover
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getEventSections'
+              schema: {$ref: '#/components/schemas/EventSections'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/ticketing/events:
+    get:
+      tags: [Events]
+      operationId: listEvents
+      x-error-codes: [FEATURE_OFF]
+      summary: Events on sale (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Public events in the server’s order (soonest first).'
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: q
+        in: query
+        schema: {type: string, maxLength: 80}
+      - name: state
+        in: query
+        description: 'A state slug.'
+        schema: {type: string}
+      - name: category
+        in: query
+        schema: {type: string}
+      - name: when
+        in: query
+        schema: {type: string, enum: [today, weekend, week, month]}
+      - name: kind
+        in: query
+        schema: {$ref: '#/components/schemas/EventKind'}
+      - name: free
+        in: query
+        schema: {type: boolean}
+      - name: minPriceKobo
+        in: query
+        schema: {type: integer, minimum: 0}
+      - name: maxPriceKobo
+        in: query
+        schema: {type: integer, minimum: 0}
+      - name: campus
+        in: query
+        description: 'A campus id (R7).'
+        schema: {type: string}
+      - name: store
+        in: query
+        description: 'One store’s events (its slug).'
+        schema: {type: string}
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Events on sale
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/listEvents'
+              schema: {$ref: '#/components/schemas/HostedEventPage'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/ticketing/events/{id}:
+    get:
+      tags: [Events]
+      operationId: getEvent
+      x-error-codes: [FEATURE_OFF]
+      summary: One event (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). By id or by its link name. **Never holds the join link of an online event.**'
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One event
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getEvent'
+              schema: {$ref: '#/components/schemas/HostedEvent'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/ticketing/events/{id}/quote:
+    post:
+      tags: [Events]
+      operationId: quoteTickets
+      x-error-codes: [FEATURE_OFF]
+      summary: What these tickets cost (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). The server works out early bird prices, the discount and the total. A promo code that doesn’t work is answered in `promoProblem`, with the price without it. Reserves nothing.'
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/quoteTickets'
+            schema: {$ref: '#/components/schemas/TicketSelection'}
+      responses:
+        '200':
+          description: What these tickets cost
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/quoteTickets'
+              schema: {$ref: '#/components/schemas/TicketQuote'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: EVENT_NOT_PUBLISHED, EVENT_CANCELLED, TIER_NOT_ON_SALE, OVER_ORDER_LIMIT, SOLD_OUT
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                EVENT_NOT_PUBLISHED:
+                  value: {code: EVENT_NOT_PUBLISHED, message: 'Tickets for this event aren’t on sale.'}
+                EVENT_CANCELLED:
+                  value: {code: EVENT_CANCELLED, message: 'This event was cancelled.'}
+                TIER_NOT_ON_SALE:
+                  value: {code: TIER_NOT_ON_SALE, message: 'This ticket isn’t on sale right now.'}
+                OVER_ORDER_LIMIT:
+                  value: {code: OVER_ORDER_LIMIT, message: 'That’s more than one order can hold.'}
+                SOLD_OUT:
+                  value: {code: SOLD_OUT, message: 'Those tickets have just sold out.'}
+
+  /v1/ticketing/events/{id}/reservations:
+    post:
+      tags: [Events]
+      operationId: reserveTickets
+      x-error-codes: [FEATURE_OFF]
+      summary: Hold tickets while you check out (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Holds the places for 15 minutes at the quoted price. While a payment is on its way they stay held. PRICE_CHANGED when `expectedTotal` is no longer right.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/reserveTickets'
+            schema: {$ref: '#/components/schemas/TicketReservationCreate'}
+      responses:
+        '201':
+          description: Hold tickets while you check out
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/reserveTickets'
+              schema: {$ref: '#/components/schemas/TicketReservation'}
+        '200':
+          description: The same request again, answered with the first result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TicketReservation'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: 'This event is for people who are 18 or older.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: SOLD_OUT, TIER_NOT_ON_SALE, OVER_ORDER_LIMIT, EVENT_NOT_PUBLISHED, EVENT_CANCELLED, PROMO_INVALID, PROMO_EXPIRED, PROMO_LIMIT_REACHED, PRICE_CHANGED, IDEMPOTENCY_CONFLICT
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                SOLD_OUT:
+                  value: {code: SOLD_OUT, message: 'Those tickets have just sold out.'}
+                TIER_NOT_ON_SALE:
+                  value: {code: TIER_NOT_ON_SALE, message: 'This ticket isn’t on sale right now.'}
+                OVER_ORDER_LIMIT:
+                  value: {code: OVER_ORDER_LIMIT, message: 'That’s more than one order can hold.'}
+                EVENT_NOT_PUBLISHED:
+                  value: {code: EVENT_NOT_PUBLISHED, message: 'Tickets for this event aren’t on sale.'}
+                EVENT_CANCELLED:
+                  value: {code: EVENT_CANCELLED, message: 'This event was cancelled.'}
+                PROMO_INVALID:
+                  value: {code: PROMO_INVALID, message: 'That code doesn’t work for these tickets.'}
+                PROMO_EXPIRED:
+                  value: {code: PROMO_EXPIRED, message: 'That code has expired.'}
+                PROMO_LIMIT_REACHED:
+                  value: {code: PROMO_LIMIT_REACHED, message: 'That code has been used up.'}
+                PRICE_CHANGED:
+                  value: {code: PRICE_CHANGED, message: 'The price changed. Check it and try again.'}
+                IDEMPOTENCY_CONFLICT:
+                  value: {code: IDEMPOTENCY_CONFLICT, message: 'This request was already used for something else.'}
+
+  /v1/ticketing/reservations/{id}:
+    get:
+      tags: [Events]
+      operationId: getTicketReservation
+      x-error-codes: [FEATURE_OFF]
+      summary: My held tickets (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: My held tickets
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getTicketReservation'
+              schema: {$ref: '#/components/schemas/TicketReservation'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+    delete:
+      tags: [Events]
+      operationId: releaseTicketReservation
+      x-error-codes: [FEATURE_OFF]
+      summary: Let held tickets go (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Safe to repeat. Not while a payment is on its way.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Let held tickets go
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/releaseTicketReservation'
+              schema: {$ref: '#/components/schemas/TicketReservation'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/ticketing/reservations/{id}/checkout:
+    post:
+      tags: [Events]
+      operationId: checkoutTickets
+      x-error-codes: [FEATURE_OFF]
+      summary: Buy or claim the held tickets (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Records names, answers, the age confirmation and the terms. Something to pay: an F6 order of type `ticket`, paid with POST /v1/orders/{id}/pay; the tickets exist once the server has verified the payment. Nothing to pay: the tickets come back at once.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/checkoutTickets'
+            schema: {$ref: '#/components/schemas/TicketCheckout'}
+      responses:
+        '201':
+          description: Buy or claim the held tickets
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/checkoutTickets'
+              schema: {$ref: '#/components/schemas/TicketCheckoutResult'}
+        '200':
+          description: The same request again, answered with the first result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TicketCheckoutResult'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: 'You can’t do that here.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: RESERVATION_EXPIRED, EVENT_CANCELLED, AGE_CONFIRMATION_REQUIRED, TERMS_REQUIRED, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                RESERVATION_EXPIRED:
+                  value: {code: RESERVATION_EXPIRED, message: 'Your tickets were released because time ran out. Choose them again.'}
+                EVENT_CANCELLED:
+                  value: {code: EVENT_CANCELLED, message: 'This event was cancelled.'}
+                AGE_CONFIRMATION_REQUIRED:
+                  value: {code: AGE_CONFIRMATION_REQUIRED, message: 'Confirm that everyone is 18 or older.'}
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: 'Read and accept the terms first.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/tickets:
+    get:
+      tags: [Events]
+      operationId: listMyTickets
+      x-error-codes: [FEATURE_OFF]
+      summary: My tickets (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). upcoming: soonest first, with tickets I sent and that wait. past: newest first, with transferred, refunded and cancelled ones.'
+      parameters:
+      - name: group
+        in: query
+        schema: {type: string, enum: [upcoming, past]}
+      - name: orderId
+        in: query
+        description: 'Only the tickets of this order.'
+        schema: {type: string}
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: My tickets
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/listMyTickets'
+              schema: {$ref: '#/components/schemas/EventTicketPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/me/tickets/{id}:
+    get:
+      tags: [Events]
+      operationId: getMyTicket
+      x-error-codes: [FEATURE_OFF]
+      summary: One of my tickets, with its QR (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). `token` is the signed text inside the QR (docs/r15-spec.md, Offline check-in). Only for the holder, and only while the ticket is active.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One of my tickets, with its QR
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getMyTicket'
+              schema: {$ref: '#/components/schemas/EventTicket'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/me/tickets/{id}/transfer:
+    post:
+      tags: [Events]
+      operationId: transferTicket
+      x-error-codes: [FEATURE_OFF]
+      summary: Send a ticket to someone (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). To a username, or to a phone number: then share `inviteUrl` yourself (Nexa sends no SMS). The ticket’s QR stops working at once. The answer never says whether a phone number has an account.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/transferTicket'
+            schema: {$ref: '#/components/schemas/TicketTransferCreate'}
+      responses:
+        '201':
+          description: Send a ticket to someone
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/transferTicket'
+              schema: {$ref: '#/components/schemas/TicketTransfer'}
+        '200':
+          description: The same request again, answered with the first result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TicketTransfer'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: TRANSFER_DISABLED, TRANSFER_CUTOFF_PASSED, TICKET_ALREADY_USED, TICKET_REVOKED, OWN_TICKET, EVENT_CANCELLED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                TRANSFER_DISABLED:
+                  value: {code: TRANSFER_DISABLED, message: 'Tickets for this event can’t be transferred.'}
+                TRANSFER_CUTOFF_PASSED:
+                  value: {code: TRANSFER_CUTOFF_PASSED, message: 'It’s too close to the start to transfer this ticket.'}
+                TICKET_ALREADY_USED:
+                  value: {code: TICKET_ALREADY_USED, message: 'This ticket has been checked in.'}
+                TICKET_REVOKED:
+                  value: {code: TICKET_REVOKED, message: 'This ticket isn’t valid any more.'}
+                OWN_TICKET:
+                  value: {code: OWN_TICKET, message: 'You already have this ticket.'}
+                EVENT_CANCELLED:
+                  value: {code: EVENT_CANCELLED, message: 'This event was cancelled.'}
+
+  /v1/ticketing/transfers:
+    get:
+      tags: [Events]
+      operationId: listTicketTransfers
+      x-error-codes: [FEATURE_OFF]
+      summary: Tickets on their way (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Pending transfers to me and from me, newest first.'
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Tickets on their way
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/listTicketTransfers'
+              schema: {$ref: '#/components/schemas/TicketTransferPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/ticketing/transfers/{id}:
+    get:
+      tags: [Events]
+      operationId: getTicketTransfer
+      x-error-codes: [FEATURE_OFF]
+      summary: One transfer (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). For the sender and the person it is for; 404 for everyone else. The id is the code in an invite link.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One transfer
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getTicketTransfer'
+              schema: {$ref: '#/components/schemas/TicketTransfer'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+
+  /v1/ticketing/transfers/{id}/accept:
+    post:
+      tags: [Events]
+      operationId: acceptTicketTransfer
+      x-error-codes: [FEATURE_OFF]
+      summary: Accept a ticket (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Makes a new ticket with its own QR for me; the sender’s becomes `transferred_out`.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/acceptTicketTransfer'
+            schema: {$ref: '#/components/schemas/TicketTransferAccept'}
+      responses:
+        '200':
+          description: Accept a ticket
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/acceptTicketTransfer'
+              schema: {$ref: '#/components/schemas/EventTicket'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: 'You can’t do that here.'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE, TRANSFER_CUTOFF_PASSED, AGE_CONFIRMATION_REQUIRED, TERMS_REQUIRED, EVENT_CANCELLED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+                TRANSFER_CUTOFF_PASSED:
+                  value: {code: TRANSFER_CUTOFF_PASSED, message: 'It’s too close to the start to transfer this ticket.'}
+                AGE_CONFIRMATION_REQUIRED:
+                  value: {code: AGE_CONFIRMATION_REQUIRED, message: 'Confirm that everyone is 18 or older.'}
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: 'Read and accept the terms first.'}
+                EVENT_CANCELLED:
+                  value: {code: EVENT_CANCELLED, message: 'This event was cancelled.'}
+
+  /v1/ticketing/transfers/{id}/cancel:
+    post:
+      tags: [Events]
+      operationId: cancelTicketTransfer
+      x-error-codes: [FEATURE_OFF]
+      summary: Take back or turn down a transfer (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). The sender takes it back, or the other person says no. The sender’s ticket works again with a new QR.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Take back or turn down a transfer
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/cancelTicketTransfer'
+              schema: {$ref: '#/components/schemas/TicketTransfer'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/campus-groups:
+    get:
+      tags: [Events]
+      operationId: listMyCampusGroups
+      x-error-codes: [FEATURE_OFF]
+      summary: My campus groups (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Needs `studentMarketplace` (R7) as well.'
+      responses:
+        '200':
+          description: My campus groups
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/listMyCampusGroups'
+              schema: {$ref: '#/components/schemas/CampusGroupPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+    post:
+      tags: [Events]
+      operationId: createCampusGroup
+      x-error-codes: [FEATURE_OFF]
+      summary: Add a campus group (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). For a verified student, at their own campus. Nexa approves the group with its first event. The student in charge receives the money.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/createCampusGroup'
+            schema: {$ref: '#/components/schemas/CampusGroupCreate'}
+      responses:
+        '201':
+          description: Add a campus group
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/createCampusGroup'
+              schema: {$ref: '#/components/schemas/CampusGroup'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: 'You can’t do that here.'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events:
+    get:
+      tags: [Events]
+      operationId: listMyEvents
+      x-error-codes: [FEATURE_OFF]
+      summary: Events I organise (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Newest change first.'
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Events I organise
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/listMyEvents'
+              schema: {$ref: '#/components/schemas/MyEventPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+    post:
+      tags: [Events]
+      operationId: createEvent
+      x-error-codes: [FEATURE_OFF]
+      summary: Start an event (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). An empty draft. Event organiser terms are accepted here the first time.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/createEvent'
+            schema: {$ref: '#/components/schemas/EventCreate'}
+      responses:
+        '201':
+          description: Start an event
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/createEvent'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: 'You can’t do that here.'}
+        '404':
+          description: FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: TERMS_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: 'Read and accept the terms first.'}
+
+  /v1/me/events/{id}:
+    get:
+      tags: [Events]
+      operationId: getMyEvent
+      x-error-codes: [FEATURE_OFF]
+      summary: One of my events (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). With what is missing, what is allowed and how sales are going. Only the organiser sees `input.online.joinUrl`.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One of my events
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/getMyEvent'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+    patch:
+      tags: [Events]
+      operationId: updateEvent
+      x-error-codes: [FEATURE_OFF]
+      summary: Save a draft (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Part A: drafts only. An incomplete draft is fine.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/updateEvent'
+            schema: {$ref: '#/components/schemas/EventUpdate'}
+      responses:
+        '200':
+          description: Save a draft
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/updateEvent'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR, PROHIBITED_CATEGORY
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+                PROHIBITED_CATEGORY:
+                  value: {code: PROHIBITED_CATEGORY, message: 'Events can’t promote this.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+    delete:
+      tags: [Events]
+      operationId: deleteEvent
+      x-error-codes: [FEATURE_OFF]
+      summary: Delete a draft (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '204':
+          description: Done
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events/{id}/images:
+    post:
+      tags: [Events]
+      operationId: addEventImage
+      x-error-codes: [FEATURE_OFF]
+      summary: Add a cover or a photo (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Then PUT the file to `upload`. A new cover replaces the old one.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/addEventImage'
+            schema: {$ref: '#/components/schemas/EventImageCreate'}
+      responses:
+        '201':
+          description: Add a cover or a photo
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/addEventImage'
+              schema: {$ref: '#/components/schemas/EventImageCreated'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events/{id}/images/{imageId}:
+    delete:
+      tags: [Events]
+      operationId: removeEventImage
+      x-error-codes: [FEATURE_OFF]
+      summary: Remove a photo (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: imageId
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Remove a photo
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/removeEventImage'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events/{id}/submit:
+    post:
+      tags: [Events]
+      operationId: submitEvent
+      x-error-codes: [FEATURE_OFF]
+      summary: Send for review, or publish (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). The server decides which (`review.needed`): first events, big ones, expensive tickets and 18+ are checked by Nexa first.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/submitEvent'
+            schema: {$ref: '#/components/schemas/EventSubmit'}
+      responses:
+        '200':
+          description: Send for review, or publish
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/submitEvent'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: 'You can’t do that here.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE, EVENT_INCOMPLETE, IDENTITY_REQUIRED, TERMS_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+                EVENT_INCOMPLETE:
+                  value: {code: EVENT_INCOMPLETE, message: 'Some details are still missing.'}
+                IDENTITY_REQUIRED:
+                  value: {code: IDENTITY_REQUIRED, message: 'Verify your identity and add a payout account before you sell paid tickets.'}
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: 'Read and accept the terms first.'}
+
+  /v1/me/events/{id}/pause:
+    post:
+      tags: [Events]
+      operationId: pauseEventSales
+      x-error-codes: [FEATURE_OFF]
+      summary: Pause sales (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Tickets already bought stay valid.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/pauseEventSales'
+            schema: {$ref: '#/components/schemas/EventVersion'}
+      responses:
+        '200':
+          description: Pause sales
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/pauseEventSales'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events/{id}/resume:
+    post:
+      tags: [Events]
+      operationId: resumeEventSales
+      x-error-codes: [FEATURE_OFF]
+      summary: Start selling again (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/resumeEventSales'
+            schema: {$ref: '#/components/schemas/EventVersion'}
+      responses:
+        '200':
+          description: Start selling again
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/resumeEventSales'
+              schema: {$ref: '#/components/schemas/MyEvent'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events/{id}/promo-codes:
+    get:
+      tags: [Events]
+      operationId: listEventPromoCodes
+      x-error-codes: [FEATURE_OFF]
+      summary: Promo codes of an event (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Promo codes of an event
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/listEventPromoCodes'
+              schema: {$ref: '#/components/schemas/PromoCodePage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+    post:
+      tags: [Events]
+      operationId: createEventPromoCode
+      x-error-codes: [FEATURE_OFF]
+      summary: Add a promo code (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A).'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/createEventPromoCode'
+            schema: {$ref: '#/components/schemas/PromoCodeInput'}
+      responses:
+        '201':
+          description: Add a promo code
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/createEventPromoCode'
+              schema: {$ref: '#/components/schemas/PromoCode'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: PROMO_CODE_TAKEN, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                PROMO_CODE_TAKEN:
+                  value: {code: PROMO_CODE_TAKEN, message: 'You already have a code with that name for this event.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/events/{id}/promo-codes/{codeId}:
+    patch:
+      tags: [Events]
+      operationId: updateEventPromoCode
+      x-error-codes: [FEATURE_OFF]
+      summary: Change or switch off a promo code (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R15 Part A). Changes count for new orders only.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: codeId
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            examples:
+              mock:
+                $ref: './examples/requests.json#/updateEventPromoCode'
+            schema: {$ref: '#/components/schemas/PromoCodeUpdate'}
+      responses:
+        '200':
+          description: Change or switch off a promo code
+          content:
+            application/json:
+              examples:
+                mock:
+                  $ref: './examples/responses.json#/updateEventPromoCode'
+              schema: {$ref: '#/components/schemas/PromoCode'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND, FEATURE_OFF
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+                FEATURE_OFF:
+                  value: {code: FEATURE_OFF, message: 'Events aren’t available yet.'}
+        '409':
+          description: PROMO_CODE_TAKEN, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                PROMO_CODE_TAKEN:
+                  value: {code: PROMO_CODE_TAKEN, message: 'You already have a code with that name for this event.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
 components:
   securitySchemes:
     adminBearer:
@@ -20238,6 +21788,13 @@ components:
               type: string
             currentPrice:
               $ref: '#/components/schemas/Money'
+            quote:
+              $ref: '#/components/schemas/TicketQuote'
+            missing:
+              type: array
+              description: EVENT_INCOMPLETE (R15) — what the event still needs, in the order of the form.
+              items:
+                $ref: '#/components/schemas/EventProblem'
             entitlementId:
               type: string
             retryAfterSec:
@@ -22568,6 +24125,7 @@ components:
         - $ref: '#/components/schemas/HomePostSection'
         - $ref: '#/components/schemas/HomeStudentSection'
         - $ref: '#/components/schemas/HomeCollectionSection'
+        - $ref: '#/components/schemas/HomeEventSection'
       description: Discriminated by `type`. Clients skip types they don't know.
 
     HomePostSection:
@@ -23824,6 +25382,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderCampaign'
             - type: 'null'
+        ticket:
+          description: R15 (proposed). Ticket orders only (then `item` is null).
+          oneOf:
+            - $ref: '#/components/schemas/OrderTicket'
+            - type: 'null'
         service:
           description: R9 (proposed). Service orders only (then `item` is null and `price` is the package price).
           oneOf:
@@ -24390,6 +25953,12 @@ components:
         - review_reply
         - badge_update
         - student_id_decided
+        - ticket_confirmed
+        - ticket_transfer
+        - event_reminder
+        - event_reviewed
+        - event_sale
+        - event_sold_out
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -24433,6 +26002,12 @@ components:
         submission_update: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
         campaign_settled: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
         brand_reviewed: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        ticket_confirmed: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R15, flag: events }
+        ticket_transfer: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R15, flag: events }
+        event_reminder: { category: updates, channels: [push, in_app], locked: [], module: R15, flag: events }
+        event_reviewed: { category: updates, channels: [push, in_app], locked: [in_app], module: R15, flag: events }
+        event_sale: { category: sales, channels: [push, in_app], locked: [], module: R15, flag: events }
+        event_sold_out: { category: sales, channels: [push, in_app], locked: [in_app], module: R15, flag: events }
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
         draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
         setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
@@ -24472,7 +26047,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges, campaign, my_campaign, campaign_queue, submission, social_accounts, brand, referrals, ambassador, student_verification, service_sale]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges, campaign, my_campaign, campaign_queue, submission, social_accounts, brand, referrals, ambassador, student_verification, service_sale, ticket, ticket_transfer, my_event, event]
         id:
           type: [string, 'null']
           description: |
@@ -24494,6 +26069,8 @@ components:
             `campaign_queue` = campaign id (posts to decide), `submission` = my submission id,
             `social_accounts` = null, `brand` = null.
             R7 (proposed): `student_verification` = null (my student verification screen).
+            R15 (proposed): `ticket` = my ticket id, `ticket_transfer` = transfer id, `my_event` = the
+            organiser's event id, `event` = event id.
 
     Notification:
       type: object
@@ -24922,8 +26499,8 @@ components:
 
     EarningsEntryType:
       type: string
-      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop, referral, ambassador, campaign]
-      description: R8 (proposed) added `referral` (commission from Nexa's fee) and `ambassador` (monthly ambassador pay). R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
+      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop, referral, ambassador, campaign, ticket]
+      description: R15 (proposed) added `ticket` (an event ticket order, held until after the event). R8 (proposed) added `referral` (commission from Nexa's fee) and `ambassador` (monthly ambassador pay). R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
 
     NoPayoutReason:
       type: string
@@ -26427,8 +28004,8 @@ components:
 
     LegalDocumentId:
       type: string
-      enum: [terms, privacy, seller_agreement, prohibited_items, campaign_terms, ugc_licence, referral_terms]
-      description: R14 (proposed) added campaign_terms and ugc_licence (listed only while `campaigns` is on).
+      enum: [terms, privacy, seller_agreement, prohibited_items, campaign_terms, ugc_licence, referral_terms, event_organiser_terms, ticket_terms]
+      description: R15 (proposed) added event_organiser_terms and ticket_terms (listed only while `events` is on). R14 (proposed) added campaign_terms and ugc_licence (listed only while `campaigns` is on).
 
     LegalDocumentSummary:
       type: object
@@ -26728,7 +28305,7 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_campaign, invite, student_verify, first_service]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_campaign, invite, student_verify, first_service, first_event]
       description: |
         `first_campaign` (R14, proposed: done once the seller's first campaign is funded) is
         optional too, only while `campaigns` is on.
@@ -26811,7 +28388,7 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, campaign_settlement, ugc_licence, feed, student_badge, original_work, campus_safety, service_escrow, service_approval, service_revisions]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, campaign_settlement, ugc_licence, feed, student_badge, original_work, campus_safety, service_escrow, service_approval, service_revisions, event_money, event_refund_policies, ticket_transfers]
       description: |
         `campaign_payments` ("How clipping pays"), `views_lock` ("Why views lock") and
         `ugc_licence` only while `campaigns` is on (R14, proposed).
@@ -27868,7 +29445,7 @@ components:
       enum:
         [payments_clearing, seller_pending, seller_available, escrow_hold, platform_revenue,
          referral_payable, processor_fees, refunds, payouts_clearing, marketing_budget,
-         campaign_escrow]
+         campaign_escrow, event_proceeds]
 
     LedgerAccount:
       type: object
@@ -27925,7 +29502,7 @@ components:
       description: R3 (proposed) added `subscription` (a membership payment, posted like a sale).
       enum:
         [sale, tip, subscription, release, hold, hold_release, refund, reversal, payout_sent,
-         payout_paid, adjustment, airdrop, campaign_funding, referral, ambassador, campaign, campaign_refund]
+         payout_paid, adjustment, airdrop, campaign_funding, referral, ambassador, campaign, campaign_refund, ticket]
 
     LedgerLine:
       type: object
@@ -29197,8 +30774,9 @@ components:
     # ── R1: tips, pay-what-you-want and bundles (PROPOSED) ─────────────────
     OrderType:
       type: string
-      enum: [product, bundle, tip, subscription, physical, campaign, service]
+      enum: [product, bundle, tip, subscription, physical, campaign, service, ticket]
       description: |
+        R15 (proposed) added `ticket` (event tickets, held until after the event; see `ticket`).
         R14 (proposed) added `campaign` (funding a campaign: budget + fee; see `campaign`).
         R9 (proposed) added `service` (one package of a service, held in escrow; see `service`).
         R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
@@ -38152,6 +39730,1743 @@ components:
           type: array
           items: {$ref: '#/components/schemas/LegalAcceptanceItem'}
         appVersion: {type: string}
+
+    EventKind:
+      type: string
+      enum: [in_person, online]
+
+    EventState:
+      type: string
+      enum: [draft, in_review, rejected, published, sales_paused, sold_out, postponed, cancelled, live, ended, settled]
+      description: 'docs/r15-spec.md has the diagram. The server moves every state.'
+
+    EventRefundPolicyKey:
+      type: string
+      enum: [no_refunds, until_7_days, until_24_hours]
+      description: 'Whatever the policy, a cancelled event is always refunded in full.'
+
+    EventOrganiserKind:
+      type: string
+      enum: [seller, brand, campus_group, nexa]
+
+    EventTicketState:
+      type: string
+      enum: [active, transfer_pending, transferred_out, checked_in, refunded, cancelled, revoked]
+      description: 'docs/r15-spec.md has the diagram.'
+
+    TicketAvailability:
+      type: string
+      enum: [on_sale, few_left, sold_out, not_started, ended, paused]
+
+    TicketTransferState:
+      type: string
+      enum: [pending, accepted, cancelled, declined, expired]
+
+    EventBlock:
+      type: object
+      description: 'Why something can’t be done now, in the server’s words.'
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+
+    EventChoice:
+      type: object
+      required: [key, label, description]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: [string, 'null']
+
+    EventOrganiserOption:
+      type: object
+      description: 'Who this person can organise an event as.'
+      required: [kind, id, name, avatarUrl, paidBlock, reviewNote]
+      properties:
+        kind:
+          $ref: '#/components/schemas/EventOrganiserKind'
+        id:
+          description: 'Sent back as `organiserId`.'
+          type: string
+        name:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+        paidBlock:
+          description: 'Why this organiser can’t sell paid tickets yet. Null = they can.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventBlock'}
+          - {type: 'null'}
+        reviewNote:
+          description: 'E.g. that Nexa looks at a first event.'
+          type: [string, 'null']
+
+    EventLimits:
+      type: object
+      required: [ticketTypes, perOrder, questions, gallery, lineup, minimumPrice, reservationMinutes]
+      properties:
+        ticketTypes:
+          type: integer
+        perOrder:
+          type: integer
+        questions:
+          type: integer
+        gallery:
+          type: integer
+        lineup:
+          type: integer
+        minimumPrice:
+          $ref: '#/components/schemas/Money'
+        reservationMinutes:
+          type: integer
+
+    EventOptions:
+      type: object
+      description: 'The app holds none of this itself.'
+      required:
+      - categories
+      - states
+      - refundPolicies
+      - when
+      - organisers
+      - canCreate
+      - createBlock
+      - documents
+      - limits
+      - feeLabel
+      - freeFeeLabel
+      - transfersAvailable
+      - campusGroups
+      - reviewRule
+      - questionRule
+      - onlineRule
+      - transferRule
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventChoice'
+        states:
+          description: 'Nigerian states and the FCT.'
+          type: array
+          items:
+            $ref: '#/components/schemas/EventChoice'
+        refundPolicies:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventPolicyOption'
+        when:
+          description: 'Date filters.'
+          type: array
+          items:
+            $ref: '#/components/schemas/EventChoice'
+        organisers:
+          description: 'Empty while signed out.'
+          type: array
+          items:
+            $ref: '#/components/schemas/EventOrganiserOption'
+        canCreate:
+          type: boolean
+        createBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/EventBlock'}
+          - {type: 'null'}
+        documents:
+          description: 'Organiser terms still to accept. Empty = accepted.'
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+        limits:
+          $ref: '#/components/schemas/EventLimits'
+        feeLabel:
+          description: 'The fee rule in words.'
+          type: string
+        freeFeeLabel:
+          type: string
+        transfersAvailable:
+          description: 'False while `eventTransfers` is off: then hide every transfer choice.'
+          type: boolean
+        campusGroups:
+          description: 'Whether this person can add a campus group (R7).'
+          type: boolean
+        reviewRule:
+          description: 'When Nexa looks at an event first.'
+          type: string
+        questionRule:
+          description: 'What may not be asked.'
+          type: string
+        onlineRule:
+          description: 'When the join link opens.'
+          type: string
+        transferRule:
+          description: 'Until when tickets can be transferred. Null while transfers are off.'
+          type: [string, 'null']
+
+    EventPolicyOption:
+      type: object
+      required: [key, label, description]
+      properties:
+        key:
+          $ref: '#/components/schemas/EventRefundPolicyKey'
+        label:
+          type: string
+        description:
+          type: string
+
+    EventPlace:
+      type: object
+      required: [label, city, stateSlug]
+      properties:
+        label:
+          description: 'E.g. "Landmark Beach, Victoria Island" or "Online".'
+          type: string
+        city:
+          type: [string, 'null']
+        stateSlug:
+          type: [string, 'null']
+
+    EventOrganiser:
+      type: object
+      required: [kind, name, avatarUrl, storeSlug, verified, badges, eventsLine]
+      properties:
+        kind:
+          $ref: '#/components/schemas/EventOrganiserKind'
+        name:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+        storeSlug:
+          description: 'Opens the store; null for organisers without one.'
+          type: [string, 'null']
+        verified:
+          description: 'The R11 Verified seller badge, or an approved brand or campus group.'
+          type: boolean
+        badges:
+          description: 'At most two, in the server’s words.'
+          type: array
+          items:
+            type: string
+        eventsLine:
+          description: 'E.g. "3 past events".'
+          type: [string, 'null']
+
+    HostedEventSummary:
+      type: object
+      required:
+      - id
+      - slug
+      - kind
+      - title
+      - category
+      - coverUrl
+      - startsAt
+      - endsAt
+      - whenLabel
+      - place
+      - organiser
+      - priceLabel
+      - priceFrom
+      - state
+      - stateLabel
+      - availability
+      - availabilityLabel
+      - minimumAge
+      - campus
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        title:
+          type: string
+        category:
+          $ref: '#/components/schemas/EventChoice'
+        coverUrl:
+          type: [string, 'null']
+          format: uri
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        whenLabel:
+          description: 'Date and time in Lagos, in words.'
+          type: string
+        place:
+          $ref: '#/components/schemas/EventPlace'
+        organiser:
+          $ref: '#/components/schemas/EventOrganiser'
+        priceLabel:
+          description: 'E.g. "From ₦5,000" or "Free".'
+          type: string
+        priceFrom:
+          description: 'Null when every ticket is free.'
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        state:
+          $ref: '#/components/schemas/EventState'
+        stateLabel:
+          description: 'Only when it matters, e.g. "Postponed".'
+          type: [string, 'null']
+        availability:
+          $ref: '#/components/schemas/TicketAvailability'
+        availabilityLabel:
+          description: 'E.g. "Few left".'
+          type: [string, 'null']
+        minimumAge:
+          description: '18 or null.'
+          type: [integer, 'null']
+        campus:
+          oneOf:
+          - {$ref: '#/components/schemas/CampusRef'}
+          - {type: 'null'}
+
+    HostedEventPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/HostedEventSummary'
+        nextCursor:
+          type: [string, 'null']
+
+    EventSection:
+      type: object
+      required: [key, title, filters, items]
+      properties:
+        key:
+          description: 'weekend, near_you, free, online, campus; new ones may come.'
+          type: string
+        title:
+          type: string
+        filters:
+          description: 'What "See all" asks for.'
+          allOf:
+          - {$ref: '#/components/schemas/EventSectionFilters'}
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HostedEventSummary'
+
+    EventSectionFilters:
+      type: object
+      description: 'The list filters behind a section.'
+      properties:
+        state:
+          type: string
+        when:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        free:
+          type: boolean
+        campus:
+          type: string
+
+    EventSections:
+      type: object
+      required: [state, sections]
+      properties:
+        state:
+          description: 'The state "near you" used.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventChoice'}
+          - {type: 'null'}
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSection'
+
+    EventVenue:
+      type: object
+      required: [name, address, landmark, city, stateSlug, stateName, mapUrl]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        landmark:
+          type: [string, 'null']
+        city:
+          type: string
+        stateSlug:
+          type: string
+        stateName:
+          type: string
+        mapUrl:
+          description: 'Opens the phone’s maps.'
+          type: string
+          format: uri
+
+    EventOnline:
+      type: object
+      description: 'Never the join link.'
+      required: [platform, note]
+      properties:
+        platform:
+          type: string
+        note:
+          description: 'When and where the link shows, in words.'
+          type: string
+
+    EventPerson:
+      type: object
+      required: [name, role]
+      properties:
+        name:
+          type: string
+        role:
+          type: [string, 'null']
+
+    EventQuestion:
+      type: object
+      required: [id, label, kind, options, required]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [text, choice]
+        options:
+          type: array
+          items:
+            type: string
+        required:
+          type: boolean
+
+    EventTicketType:
+      type: object
+      description: 'A kind of ticket, as buyers see it. Every figure is the server’s.'
+      required:
+      - id
+      - name
+      - description
+      - perks
+      - price
+      - priceLabel
+      - regularPrice
+      - earlyBirdLabel
+      - seats
+      - seatsLabel
+      - availability
+      - availabilityLabel
+      - maxQuantity
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        perks:
+          type: array
+          items:
+            type: string
+        price:
+          description: 'What one costs now. Null = free.'
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        priceLabel:
+          type: string
+        regularPrice:
+          description: 'The price after the early bird, while it lasts.'
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        earlyBirdLabel:
+          description: 'E.g. "Early bird until Fri 8 Jan".'
+          type: [string, 'null']
+        seats:
+          description: 'People one ticket is for (a table of 10 = 10).'
+          type: integer
+        seatsLabel:
+          type: [string, 'null']
+        availability:
+          $ref: '#/components/schemas/TicketAvailability'
+        availabilityLabel:
+          type: [string, 'null']
+        maxQuantity:
+          description: 'The most this order can hold now; 0 = can’t be chosen.'
+          type: integer
+
+    EventRefundPolicy:
+      type: object
+      required: [key, label, description]
+      properties:
+        key:
+          $ref: '#/components/schemas/EventRefundPolicyKey'
+        label:
+          type: string
+        description:
+          type: string
+
+    EventTransferRule:
+      type: object
+      required: [allowed, label]
+      properties:
+        allowed:
+          type: boolean
+        label:
+          type: string
+
+    EventNotice:
+      type: object
+      description: 'A cancelled, postponed or paused event, in the server’s words.'
+      required: [tone, title, message]
+      properties:
+        tone:
+          type: string
+          enum: [info, warning]
+        title:
+          type: string
+        message:
+          type: string
+
+    EventCalendar:
+      type: object
+      description: 'For "Add to calendar": a web link, or a calendar file.'
+      required: [googleUrl, ics]
+      properties:
+        googleUrl:
+          type: string
+          format: uri
+        ics:
+          type: string
+
+    HostedEventFields:
+      type: object
+      required:
+      - description
+      - gallery
+      - lineup
+      - doorsAt
+      - doorsLabel
+      - venue
+      - online
+      - ticketTypes
+      - refundPolicy
+      - transferRule
+      - questions
+      - attendeeNamesRequired
+      - ageNote
+      - documents
+      - canBuy
+      - buyBlock
+      - notice
+      - myTickets
+      - isOrganiser
+      - shareUrl
+      - calendar
+      properties:
+        description:
+          type: string
+        gallery:
+          type: array
+          items:
+            type: string
+            format: uri
+        lineup:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventPerson'
+        doorsAt:
+          type: [string, 'null']
+          format: date-time
+        doorsLabel:
+          type: [string, 'null']
+        venue:
+          description: 'In-person events.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventVenue'}
+          - {type: 'null'}
+        online:
+          description: 'Online events. Never the join link.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventOnline'}
+          - {type: 'null'}
+        ticketTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventTicketType'
+        refundPolicy:
+          $ref: '#/components/schemas/EventRefundPolicy'
+        transferRule:
+          description: 'Null while `eventTransfers` is off.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventTransferRule'}
+          - {type: 'null'}
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventQuestion'
+        attendeeNamesRequired:
+          type: boolean
+        ageNote:
+          description: 'The 18+ rule in words.'
+          type: [string, 'null']
+        documents:
+          description: 'Ticket terms this person still has to accept.'
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+        canBuy:
+          type: boolean
+        buyBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/EventBlock'}
+          - {type: 'null'}
+        notice:
+          oneOf:
+          - {$ref: '#/components/schemas/EventNotice'}
+          - {type: 'null'}
+        myTickets:
+          description: 'How many active tickets I hold.'
+          type: integer
+        isOrganiser:
+          type: boolean
+        shareUrl:
+          type: string
+          format: uri
+        calendar:
+          $ref: '#/components/schemas/EventCalendar'
+
+    HostedEvent:
+      allOf:
+      - {$ref: '#/components/schemas/HostedEventSummary'}
+      - {$ref: '#/components/schemas/HostedEventFields'}
+
+    TicketSelectionItem:
+      type: object
+      required: [ticketTypeId, quantity]
+      properties:
+        ticketTypeId:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+
+    TicketSelection:
+      type: object
+      required: [items, promoCode]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/TicketSelectionItem'
+        promoCode:
+          type: [string, 'null']
+
+    TicketReservationCreate:
+      type: object
+      description: '`expectedTotal` is the total the buyer saw.'
+      required: [items, promoCode, expectedTotal]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/TicketSelectionItem'
+        promoCode:
+          type: [string, 'null']
+        expectedTotal:
+          $ref: '#/components/schemas/Money'
+        attribution:
+          oneOf:
+          - {$ref: '#/components/schemas/AttributionInput'}
+          - {type: 'null'}
+
+    TicketQuoteLine:
+      type: object
+      required: [ticketTypeId, name, quantity, unitPrice, total, note]
+      properties:
+        ticketTypeId:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+        unitPrice:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        total:
+          $ref: '#/components/schemas/Money'
+        note:
+          description: 'E.g. "Early bird price".'
+          type: [string, 'null']
+
+    TicketPromoApplied:
+      type: object
+      required: [code, label]
+      properties:
+        code:
+          type: string
+        label:
+          description: 'E.g. "10% off VIP".'
+          type: string
+
+    TicketQuote:
+      type: object
+      required: [lines, subtotal, discount, promo, promoProblem, total, totalLabel, free, people]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketQuoteLine'
+        subtotal:
+          $ref: '#/components/schemas/Money'
+        discount:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        promo:
+          oneOf:
+          - {$ref: '#/components/schemas/TicketPromoApplied'}
+          - {type: 'null'}
+        promoProblem:
+          oneOf:
+          - {$ref: '#/components/schemas/EventBlock'}
+          - {type: 'null'}
+        total:
+          $ref: '#/components/schemas/Money'
+        totalLabel:
+          type: string
+        free:
+          type: boolean
+        people:
+          description: 'How many people can come in with these tickets.'
+          type: integer
+
+    TicketSeat:
+      type: object
+      description: 'One person’s place. A table of 10 has 10.'
+      required: [id, ticketTypeName, label]
+      properties:
+        id:
+          type: string
+        ticketTypeName:
+          type: string
+        label:
+          description: 'E.g. "VIP · 1" or "Table for 10 · Seat 3".'
+          type: string
+
+    TicketReservationState:
+      type: string
+      enum: [held, paying, used, released, expired]
+
+    TicketReservation:
+      type: object
+      required:
+      - id
+      - event
+      - state
+      - expiresAt
+      - secondsLeft
+      - quote
+      - seats
+      - attendeeNamesRequired
+      - questions
+      - refundPolicy
+      - ageNote
+      - contactNote
+      - documents
+      - orderId
+      properties:
+        id:
+          type: string
+        event:
+          $ref: '#/components/schemas/HostedEventSummary'
+        state:
+          $ref: '#/components/schemas/TicketReservationState'
+        expiresAt:
+          type: string
+          format: date-time
+        secondsLeft:
+          description: 'Count down from here, not from the phone’s clock.'
+          type: integer
+        quote:
+          $ref: '#/components/schemas/TicketQuote'
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketSeat'
+        attendeeNamesRequired:
+          type: boolean
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventQuestion'
+        refundPolicy:
+          $ref: '#/components/schemas/EventRefundPolicy'
+        ageNote:
+          description: 'Not null = `confirmAge` is needed.'
+          type: [string, 'null']
+        contactNote:
+          description: 'What sharing contact details means.'
+          type: string
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+        orderId:
+          type: [string, 'null']
+
+    TicketAttendee:
+      type: object
+      required: [seatId, name]
+      properties:
+        seatId:
+          type: string
+        name:
+          type: string
+          maxLength: 80
+
+    TicketAnswer:
+      type: object
+      required: [questionId, answer]
+      properties:
+        questionId:
+          type: string
+        answer:
+          type: string
+          maxLength: 300
+
+    TicketCheckout:
+      type: object
+      required: [attendees, answers, shareContacts, confirmAge, acceptances, appVersion]
+      properties:
+        attendees:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketAttendee'
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketAnswer'
+        shareContacts:
+          description: 'Off unless the buyer ticks it. Only then does the organiser see contact details.'
+          type: boolean
+        confirmAge:
+          type: boolean
+        acceptances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
+
+    TicketCheckoutResult:
+      type: object
+      required: [order, ticketIds]
+      properties:
+        order:
+          description: 'Null when there was nothing to pay.'
+          oneOf:
+          - {$ref: '#/components/schemas/Order'}
+          - {type: 'null'}
+        ticketIds:
+          description: 'Filled at once when there was nothing to pay.'
+          type: array
+          items:
+            type: string
+
+    EventTicketSummary:
+      type: object
+      required: [id, state, stateLabel, event, ticketTypeName, seatLabel, holderName]
+      properties:
+        id:
+          type: string
+        state:
+          $ref: '#/components/schemas/EventTicketState'
+        stateLabel:
+          type: string
+        event:
+          $ref: '#/components/schemas/HostedEventSummary'
+        ticketTypeName:
+          type: string
+        seatLabel:
+          type: [string, 'null']
+        holderName:
+          type: string
+
+    EventTicketPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventTicketSummary'
+        nextCursor:
+          type: [string, 'null']
+
+    EventTicketJoin:
+      type: object
+      description: 'Online events. The link itself has its own endpoint (Part B).'
+      required: [opensAt, label]
+      properties:
+        opensAt:
+          type: string
+          format: date-time
+        label:
+          type: string
+
+    EventTicketTransfer:
+      type: object
+      description: 'What I can do with this ticket.'
+      required: [allowed, label, pending]
+      properties:
+        allowed:
+          type: boolean
+        label:
+          description: 'Until when, or why not.'
+          type: string
+        pending:
+          oneOf:
+          - {$ref: '#/components/schemas/TicketTransfer'}
+          - {type: 'null'}
+
+    EventTicketFields:
+      type: object
+      required:
+      - code
+      - token
+      - version
+      - statusLine
+      - doorsLabel
+      - venue
+      - join
+      - checkIdNote
+      - refundPolicy
+      - transfer
+      - orderId
+      - checkedInAt
+      - keepUntil
+      - calendar
+      properties:
+        code:
+          description: 'A short code for a search by hand at the door.'
+          type: string
+        token:
+          description: 'The signed text inside the QR. Null unless the ticket is active.'
+          type: [string, 'null']
+        version:
+          type: integer
+        statusLine:
+          type: string
+        doorsLabel:
+          type: [string, 'null']
+        venue:
+          oneOf:
+          - {$ref: '#/components/schemas/EventVenue'}
+          - {type: 'null'}
+        join:
+          oneOf:
+          - {$ref: '#/components/schemas/EventTicketJoin'}
+          - {type: 'null'}
+        checkIdNote:
+          description: '18+ events.'
+          type: [string, 'null']
+        refundPolicy:
+          $ref: '#/components/schemas/EventRefundPolicy'
+        transfer:
+          description: 'Null while `eventTransfers` is off.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventTicketTransfer'}
+          - {type: 'null'}
+        orderId:
+          type: [string, 'null']
+        checkedInAt:
+          type: [string, 'null']
+          format: date-time
+        keepUntil:
+          description: 'Delete the copy kept on the phone after this.'
+          type: string
+          format: date-time
+        calendar:
+          $ref: '#/components/schemas/EventCalendar'
+
+    EventTicket:
+      allOf:
+      - {$ref: '#/components/schemas/EventTicketSummary'}
+      - {$ref: '#/components/schemas/EventTicketFields'}
+
+    TicketTransferCreate:
+      type: object
+      description: 'Exactly one of the two.'
+      properties:
+        username:
+          type: string
+        phone:
+          type: string
+
+    TicketTransferAccept:
+      type: object
+      required: [confirmAge, acceptances, appVersion]
+      properties:
+        confirmAge:
+          type: boolean
+        acceptances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
+
+    TicketTransfer:
+      type: object
+      required:
+      - id
+      - state
+      - stateLabel
+      - direction
+      - ticketId
+      - event
+      - ticketTypeName
+      - seatLabel
+      - otherName
+      - message
+      - expiresAt
+      - inviteUrl
+      - ageNote
+      - documents
+      - can
+      properties:
+        id:
+          type: string
+        state:
+          $ref: '#/components/schemas/TicketTransferState'
+        stateLabel:
+          type: string
+        direction:
+          type: string
+          enum: [sent, received]
+        ticketId:
+          description: 'The sender’s ticket; for the receiver, the new one once accepted.'
+          type: [string, 'null']
+        event:
+          $ref: '#/components/schemas/HostedEventSummary'
+        ticketTypeName:
+          type: string
+        seatLabel:
+          type: [string, 'null']
+        otherName:
+          description: 'Who it goes to, or who sent it. A phone number is masked.'
+          type: string
+        message:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        inviteUrl:
+          description: 'For a phone number: the sender shares it.'
+          type: [string, 'null']
+          format: uri
+        ageNote:
+          type: [string, 'null']
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+        can:
+          $ref: '#/components/schemas/TicketTransferActions'
+
+    TicketTransferActions:
+      type: object
+      required: [accept, cancel]
+      properties:
+        accept:
+          type: boolean
+        cancel:
+          type: boolean
+
+    TicketTransferPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketTransfer'
+        nextCursor:
+          type: [string, 'null']
+
+    CampusGroup:
+      type: object
+      required: [id, name, about, campus, state, stateLabel]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        about:
+          type: string
+        campus:
+          $ref: '#/components/schemas/CampusRef'
+        state:
+          type: string
+          enum: [new, approved, rejected]
+        stateLabel:
+          type: string
+
+    CampusGroupCreate:
+      type: object
+      required: [name, about]
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        about:
+          type: string
+          maxLength: 300
+
+    CampusGroupPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampusGroup'
+        nextCursor:
+          type: [string, 'null']
+
+    EventVenueInput:
+      type: object
+      required: [name, address, landmark, city, stateSlug]
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        address:
+          type: string
+          maxLength: 200
+        landmark:
+          type: [string, 'null']
+          maxLength: 120
+        city:
+          type: string
+          maxLength: 60
+        stateSlug:
+          type: string
+
+    EventOnlineInput:
+      type: object
+      required: [platform, joinUrl]
+      properties:
+        platform:
+          type: string
+          maxLength: 40
+        joinUrl:
+          description: 'https only. Never shown to buyers before the join link opens.'
+          type: [string, 'null']
+          maxLength: 500
+
+    EventEarlyBird:
+      type: object
+      description: 'Ends at `until` or after the first `firstTickets`, whichever comes first.'
+      required: [price, until, firstTickets]
+      properties:
+        price:
+          $ref: '#/components/schemas/Money'
+        until:
+          type: [string, 'null']
+          format: date-time
+        firstTickets:
+          type: [integer, 'null']
+
+    EventTicketTypeInput:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - perks
+      - price
+      - quantity
+      - seatsPerTicket
+      - perOrderLimit
+      - salesStartAt
+      - salesEndAt
+      - earlyBird
+      properties:
+        id:
+          description: 'Null for a new one.'
+          type: [string, 'null']
+        name:
+          type: string
+          maxLength: 40
+        description:
+          type: [string, 'null']
+          maxLength: 200
+        perks:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+        price:
+          description: 'Null = free.'
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        quantity:
+          description: 'How many of this ticket there are (a table counts as one).'
+          type: [integer, 'null']
+        seatsPerTicket:
+          type: integer
+          minimum: 1
+          maximum: 20
+        perOrderLimit:
+          type: integer
+          minimum: 1
+          maximum: 10
+        salesStartAt:
+          description: 'Null = as soon as the event is published.'
+          type: [string, 'null']
+          format: date-time
+        salesEndAt:
+          description: 'Null = when the event starts.'
+          type: [string, 'null']
+          format: date-time
+        earlyBird:
+          oneOf:
+          - {$ref: '#/components/schemas/EventEarlyBird'}
+          - {type: 'null'}
+
+    EventQuestionInput:
+      type: object
+      required: [id, label, kind, options, required]
+      properties:
+        id:
+          type: [string, 'null']
+        label:
+          type: string
+          maxLength: 120
+        kind:
+          type: string
+          enum: [text, choice]
+        options:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+        required:
+          type: boolean
+
+    EventInput:
+      type: object
+      description: 'A draft may be incomplete: `missing` says what is left.'
+      required:
+      - title
+      - categorySlug
+      - description
+      - lineup
+      - startsAt
+      - endsAt
+      - doorsAt
+      - venue
+      - online
+      - capacity
+      - ticketTypes
+      - refundPolicy
+      - transfersAllowed
+      - attendeeNamesRequired
+      - questions
+      - minimumAge
+      properties:
+        title:
+          type: string
+          maxLength: 80
+        categorySlug:
+          type: [string, 'null']
+        description:
+          type: string
+          maxLength: 3000
+        lineup:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/EventPerson'
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        doorsAt:
+          type: [string, 'null']
+          format: date-time
+        venue:
+          oneOf:
+          - {$ref: '#/components/schemas/EventVenueInput'}
+          - {type: 'null'}
+        online:
+          oneOf:
+          - {$ref: '#/components/schemas/EventOnlineInput'}
+          - {type: 'null'}
+        capacity:
+          description: 'People, across every ticket.'
+          type: [integer, 'null']
+        ticketTypes:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/EventTicketTypeInput'
+        refundPolicy:
+          oneOf:
+          - {$ref: '#/components/schemas/EventRefundPolicyKey'}
+          - {type: 'null'}
+        transfersAllowed:
+          type: boolean
+        attendeeNamesRequired:
+          type: boolean
+        questions:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/EventQuestionInput'
+        minimumAge:
+          description: '18 or null.'
+          type: [integer, 'null']
+
+    EventCreate:
+      type: object
+      required: [kind, organiserKind, organiserId, acceptances, appVersion]
+      properties:
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        organiserKind:
+          $ref: '#/components/schemas/EventOrganiserKind'
+        organiserId:
+          type: string
+        acceptances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
+
+    EventUpdate:
+      type: object
+      required: [expectedVersion, input]
+      properties:
+        expectedVersion:
+          type: integer
+        input:
+          $ref: '#/components/schemas/EventInput'
+
+    EventVersion:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+
+    EventSubmit:
+      type: object
+      required: [expectedVersion, acceptances, appVersion]
+      properties:
+        expectedVersion:
+          type: integer
+        acceptances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
+
+    EventStep:
+      type: string
+      enum: [details, place, tickets, policies, questions]
+      description: 'The step of the form that has the field.'
+
+    EventProblem:
+      type: object
+      required: [step, field, message]
+      properties:
+        step:
+          $ref: '#/components/schemas/EventStep'
+        field:
+          type: string
+        message:
+          type: string
+
+    EventReviewRule:
+      type: object
+      required: [needed, reasons]
+      properties:
+        needed:
+          type: boolean
+        reasons:
+          description: 'Why Nexa looks at it first.'
+          type: array
+          items:
+            type: string
+
+    EventActions:
+      type: object
+      required: [edit, submit, pause, resume, delete, promoCodes]
+      properties:
+        edit:
+          type: boolean
+        submit:
+          type: boolean
+        pause:
+          type: boolean
+        resume:
+          type: boolean
+        delete:
+          type: boolean
+        promoCodes:
+          type: boolean
+
+    EventTierSales:
+      type: object
+      required: [ticketTypeId, name, label, percent]
+      properties:
+        ticketTypeId:
+          type: string
+        name:
+          type: string
+        label:
+          description: 'E.g. "42 of 100".'
+          type: string
+        percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+
+    EventSales:
+      type: object
+      required: [label, percent, tiers, gross, fee, net, heldNote]
+      properties:
+        label:
+          description: 'E.g. "120 of 300 places".'
+          type: string
+        percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventTierSales'
+        gross:
+          $ref: '#/components/schemas/Money'
+        fee:
+          $ref: '#/components/schemas/Money'
+        net:
+          $ref: '#/components/schemas/Money'
+        heldNote:
+          description: 'When the money is paid out.'
+          type: string
+
+    EventImage:
+      type: object
+      required: [id, kind, url]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [cover, photo]
+        url:
+          type: [string, 'null']
+          format: uri
+
+    EventImageCreate:
+      type: object
+      required: [kind, contentType, sizeBytes]
+      properties:
+        kind:
+          type: string
+          enum: [cover, photo]
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+
+    EventImageCreated:
+      type: object
+      required: [event, upload]
+      properties:
+        event:
+          $ref: '#/components/schemas/MyEvent'
+        upload:
+          $ref: '#/components/schemas/UploadTicket'
+
+    MyEvent:
+      type: object
+      required:
+      - id
+      - slug
+      - kind
+      - organiser
+      - state
+      - stateLabel
+      - stateLine
+      - version
+      - input
+      - images
+      - missing
+      - review
+      - reviewNote
+      - preview
+      - sales
+      - campus
+      - can
+      - paidBlock
+      - documents
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        organiser:
+          $ref: '#/components/schemas/EventOrganiser'
+        state:
+          $ref: '#/components/schemas/EventState'
+        stateLabel:
+          type: string
+        stateLine:
+          type: string
+        version:
+          type: integer
+        input:
+          $ref: '#/components/schemas/EventInput'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventImage'
+        missing:
+          description: 'Empty = ready to send.'
+          type: array
+          items:
+            $ref: '#/components/schemas/EventProblem'
+        review:
+          $ref: '#/components/schemas/EventReviewRule'
+        reviewNote:
+          description: 'Nexa’s words after "changes asked" or "rejected".'
+          type: [string, 'null']
+        preview:
+          description: 'As buyers will see it. Null until the basics are there.'
+          oneOf:
+          - {$ref: '#/components/schemas/HostedEvent'}
+          - {type: 'null'}
+        sales:
+          description: 'Null before it is published.'
+          oneOf:
+          - {$ref: '#/components/schemas/EventSales'}
+          - {type: 'null'}
+        campus:
+          oneOf:
+          - {$ref: '#/components/schemas/CampusRef'}
+          - {type: 'null'}
+        can:
+          $ref: '#/components/schemas/EventActions'
+        paidBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/EventBlock'}
+          - {type: 'null'}
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+
+    MyEventSummary:
+      type: object
+      required: [id, title, kind, coverUrl, organiser, state, stateLabel, whenLabel, salesLabel]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/EventKind'
+        coverUrl:
+          type: [string, 'null']
+          format: uri
+        organiser:
+          $ref: '#/components/schemas/EventOrganiser'
+        state:
+          $ref: '#/components/schemas/EventState'
+        stateLabel:
+          type: string
+        whenLabel:
+          type: [string, 'null']
+        salesLabel:
+          type: [string, 'null']
+
+    MyEventPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyEventSummary'
+        nextCursor:
+          type: [string, 'null']
+
+    PromoCode:
+      type: object
+      required: [id, code, active, label, usedLabel, stateLabel, input]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        active:
+          type: boolean
+        label:
+          description: 'E.g. "10% off VIP".'
+          type: string
+        usedLabel:
+          type: string
+        stateLabel:
+          type: string
+        input:
+          $ref: '#/components/schemas/PromoCodeInput'
+
+    PromoCodeInput:
+      type: object
+      description: 'Exactly one of `percent` and `amountOff`.'
+      required: [code, percent, amountOff, ticketTypeIds, maxUses, maxPerPerson, endsAt]
+      properties:
+        code:
+          type: string
+          maxLength: 20
+        percent:
+          type: [integer, 'null']
+        amountOff:
+          description: 'Off the whole order, never below zero.'
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        ticketTypeIds:
+          description: 'Empty = every paid ticket.'
+          type: array
+          items:
+            type: string
+        maxUses:
+          description: 'Orders in total. Null = no limit.'
+          type: [integer, 'null']
+        maxPerPerson:
+          type: [integer, 'null']
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+
+    PromoCodeUpdate:
+      type: object
+      required: [active, input]
+      properties:
+        active:
+          type: boolean
+        input:
+          $ref: '#/components/schemas/PromoCodeInput'
+
+    PromoCodePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromoCode'
+        nextCursor:
+          type: [string, 'null']
+
+    OrderTicket:
+      type: object
+      description: 'R15 (proposed). Ticket orders only. The tickets exist once the order is fulfilled.'
+      required:
+      - eventId
+      - eventSlug
+      - eventTitle
+      - whenLabel
+      - coverUrl
+      - organiserName
+      - reservationId
+      - lines
+      - discount
+      - promo
+      - ticketIds
+      - refundPolicy
+      properties:
+        eventId:
+          type: string
+        eventSlug:
+          type: string
+        eventTitle:
+          type: string
+        whenLabel:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+          format: uri
+        organiserName:
+          type: string
+        reservationId:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketQuoteLine'
+        discount:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        promo:
+          oneOf:
+          - {$ref: '#/components/schemas/TicketPromoApplied'}
+          - {type: 'null'}
+        ticketIds:
+          type: array
+          items:
+            type: string
+        refundPolicy:
+          $ref: '#/components/schemas/EventRefundPolicy'
+
+    HomeEventSection:
+      type: object
+      description: 'PROPOSED (R15, `events`). Events soon; only sent while the module is on and there are some.'
+      required: [id, type, title, items]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [events]
+        title:
+          type: string
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/HostedEventSummary'
 
     CampaignJoinRequest:
       type: object

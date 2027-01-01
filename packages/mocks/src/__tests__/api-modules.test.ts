@@ -40,6 +40,7 @@ const BY_TAG: Record<string, ApiModule[]> = {
   Badges: ['reviews'],
   Earner: ['earner'],
   Campaigns: ['campaigns'],
+  Events: ['events'],
 };
 
 it('knows the part of every path in the contract', () => {
@@ -72,6 +73,6 @@ it('sends each part where it is switched to', async () => {
 it('reads the list of real parts, and refuses a wrong name', () => {
   expect(realModules('')).toEqual({});
   expect(realModules('chat, tips')).toEqual({ chat: 'real', tips: 'real' });
-  expect(Object.keys(realModules('all'))).toHaveLength(18);
+  expect(Object.keys(realModules('all'))).toHaveLength(19);
   expect(() => realModules('payments')).toThrow('"payments" is not a part');
 });

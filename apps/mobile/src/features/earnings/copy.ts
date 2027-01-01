@@ -24,6 +24,9 @@ export const copy = {
     paidToDate: 'Paid to date',
     inEscrow: 'In escrow',
     inEscrowBody: 'For services. It moves to Available when the buyer approves your work.',
+    /** R15: with events on, this money can also be from tickets. */
+    inEscrowEvents:
+      'From services and event tickets. It moves to Available when the work is approved or the event is over.',
     nextPayout: 'Next payout',
     nextPayoutOn: (date: string) => `On ${date}`,
     noPayout: 'No payout this week',
@@ -112,6 +115,7 @@ export const copy = {
     ambassador: 'Ambassador pay',
     airdrop: 'Airdrop',
     campaign: 'Campaign',
+    ticket: 'Event tickets',
   } satisfies Record<EarningsEntryType, string>,
   entryStatus: {
     pending: 'Pending',

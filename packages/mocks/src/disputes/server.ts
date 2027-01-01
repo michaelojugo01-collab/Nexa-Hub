@@ -522,6 +522,13 @@ export class MockDisputeServer {
         'Campaign budgets aren’t refunded here. What isn’t used comes back when the campaign ends.',
       );
     }
+    if (facts.type === 'ticket') {
+      // R15: the event's own refund policy decides, from the ticket (Part B).
+      return no(
+        'ORDER_NOT_ELIGIBLE',
+        'Tickets follow the event’s refund policy. Open your ticket to see it.',
+      );
+    }
     if (facts.type === 'service') {
       // R9-D8: only after delivery, until the automatic approval, once per delivery.
       const answer = await this.serviceCases?.check(facts.id);

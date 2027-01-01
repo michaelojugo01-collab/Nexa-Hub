@@ -21,6 +21,7 @@ import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
 import type { MockReviewServer } from './reviews/server';
 import type { MockCampaignServer } from './campaigns/server';
+import type { MockEventServer } from './events/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockCampusServer } from './campus/server';
@@ -100,6 +101,7 @@ type Ctx = {
   airdrops: MockAirdropServer | undefined;
   reviews: MockReviewServer | undefined;
   campaigns: MockCampaignServer | undefined;
+  events?: MockEventServer;
   headers: Record<string, string>;
 };
 
@@ -169,6 +171,7 @@ const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' }
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
 const noCampus = () => featureOff('The student marketplace isn’t available yet.');
 const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
+const noEvents = () => error(404, { code: 'NOT_FOUND', message: 'No mock events' });
 const noCampaigns = () => error(404, { code: 'NOT_FOUND', message: 'No mock campaigns' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
 const noPhysicalOrders = () =>
@@ -1128,6 +1131,120 @@ const routes = [
   // ── Campaigns (R14, proposed) ──────────────────────────────────────
   route('GET', '/v1/campaigns/options', ({ campaigns, authorization }) =>
     campaigns ? campaigns.optionsView(authorization) : noCampaigns(),
+  ),
+  // R15 events and tickets (proposed)
+  route('GET', '/v1/ticketing/options', ({ events: s, authorization }) =>
+    s ? s.eventOptions(authorization) : noEvents(),
+  ),
+  route('GET', '/v1/ticketing/home', ({ events: s, authorization, query }) =>
+    s ? s.sections(authorization, query.get('state') ?? undefined) : noEvents(),
+  ),
+  route('GET', '/v1/ticketing/events', async ({ events: s, authorization, query }) => {
+    if (!s) return noEvents();
+    const all = await s.listEvents(authorization, query);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/ticketing/events/{id}', ({ events: s, authorization, params }) =>
+    s ? s.getEvent(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/ticketing/events/{id}/quote', ({ events: s, authorization, params, body }) =>
+    s ? s.quote(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route(
+    'POST',
+    '/v1/ticketing/events/{id}/reservations',
+    ({ events: s, authorization, params, body }) =>
+      s ? s.reserve(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('GET', '/v1/ticketing/reservations/{id}', ({ events: s, authorization, params }) =>
+    s ? s.getReservation(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('DELETE', '/v1/ticketing/reservations/{id}', ({ events: s, authorization, params }) =>
+    s ? s.release(authorization, params.id ?? '') : noEvents(),
+  ),
+  route(
+    'POST',
+    '/v1/ticketing/reservations/{id}/checkout',
+    ({ events: s, authorization, params, body }) =>
+      s ? s.checkout(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('GET', '/v1/ticketing/transfers', async ({ events: s, authorization, query }) => {
+    if (!s) return noEvents();
+    const all = await s.listTransfers(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/ticketing/transfers/{id}', ({ events: s, authorization, params }) =>
+    s ? s.getTransfer(authorization, params.id ?? '') : noEvents(),
+  ),
+  route(
+    'POST',
+    '/v1/ticketing/transfers/{id}/accept',
+    ({ events: s, authorization, params, body }) =>
+      s ? s.acceptTransfer(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('POST', '/v1/ticketing/transfers/{id}/cancel', ({ events: s, authorization, params }) =>
+    s ? s.cancelTransfer(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('GET', '/v1/me/tickets', async ({ events: s, authorization, query }) => {
+    if (!s) return noEvents();
+    const all = await s.listTickets(authorization, query);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/me/tickets/{id}', ({ events: s, authorization, params }) =>
+    s ? s.getTicket(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/tickets/{id}/transfer', ({ events: s, authorization, params, body }) =>
+    s ? s.startTransfer(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('GET', '/v1/me/campus-groups', ({ events: s, authorization }) =>
+    s ? s.listGroups(authorization) : noEvents(),
+  ),
+  route('POST', '/v1/me/campus-groups', ({ events: s, authorization, body }) =>
+    s ? s.createGroup(authorization, body) : noEvents(),
+  ),
+  route('GET', '/v1/me/events', async ({ events: s, authorization, query }) => {
+    if (!s) return noEvents();
+    const all = await s.listMine(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/events', ({ events: s, authorization, body }) =>
+    s ? s.createEvent(authorization, body) : noEvents(),
+  ),
+  route('GET', '/v1/me/events/{id}', ({ events: s, authorization, params }) =>
+    s ? s.getMine(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('PATCH', '/v1/me/events/{id}', ({ events: s, authorization, params, body }) =>
+    s ? s.updateEvent(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('DELETE', '/v1/me/events/{id}', ({ events: s, authorization, params }) =>
+    s ? s.deleteEvent(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/images', ({ events: s, authorization, params, body }) =>
+    s ? s.addImage(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('DELETE', '/v1/me/events/{id}/images/{imageId}', ({ events: s, authorization, params }) =>
+    s ? s.removeImage(authorization, params.id ?? '', params.imageId ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/submit', ({ events: s, authorization, params, body }) =>
+    s ? s.submitEvent(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/pause', ({ events: s, authorization, params, body }) =>
+    s ? s.setSales(authorization, params.id ?? '', 'pause', body) : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/resume', ({ events: s, authorization, params, body }) =>
+    s ? s.setSales(authorization, params.id ?? '', 'resume', body) : noEvents(),
+  ),
+  route('GET', '/v1/me/events/{id}/promo-codes', ({ events: s, authorization, params }) =>
+    s ? s.listPromos(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/promo-codes', ({ events: s, authorization, params, body }) =>
+    s ? s.savePromo(authorization, params.id ?? '', null, body) : noEvents(),
+  ),
+  route(
+    'PATCH',
+    '/v1/me/events/{id}/promo-codes/{codeId}',
+    ({ events: s, authorization, params, body }) =>
+      s ? s.savePromo(authorization, params.id ?? '', params.codeId ?? '', body) : noEvents(),
   ),
   route('GET', '/v1/campaigns', async ({ campaigns, authorization, query }) => {
     if (!campaigns) return noCampaigns();
@@ -2698,6 +2815,7 @@ export async function handleMockRequest(
     airdrops?: MockAirdropServer;
     reviews?: MockReviewServer;
     campaigns?: MockCampaignServer;
+    events?: MockEventServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -2720,6 +2838,7 @@ export async function handleMockRequest(
   await options.challenges?.tick();
   await options.reviews?.tick();
   await options.campaigns?.tick();
+  await options.events?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -2763,6 +2882,7 @@ export async function handleMockRequest(
       airdrops: options.airdrops,
       reviews: options.reviews,
       campaigns: options.campaigns,
+      events: options.events,
       headers: request.headers ?? {},
     });
   }
