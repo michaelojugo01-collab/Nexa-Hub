@@ -1853,6 +1853,7 @@ export class MockEventServer {
       join:
         e.kind === 'online'
           ? {
+              open: this.partB.joinOpen(e) && ['active', 'checked_in'].includes(t.state),
               opensAt: iso(start - RULES.joinMinutes * MINUTE),
               label: this.partB.joinOpen(e)
                 ? 'It’s open now. The link is only for you.'

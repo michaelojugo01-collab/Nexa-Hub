@@ -35,7 +35,51 @@ jest.mock('expo-crypto', () => ({
   digest: (name: string, data: Uint8Array) =>
     jest.requireActual<typeof import('crypto')>('crypto').webcrypto.subtle.digest(name, data),
   randomUUID: jest.fn(() => jest.requireActual<typeof import('crypto')>('crypto').randomUUID()),
+  // AES-GCM, as the phone does it: 12 bytes of nonce, the text, then the tag.
+  AESEncryptionKey: {
+    generate: async () => mockAesKey(jest.requireActual('crypto').randomBytes(32)),
+    import: async (text: string) => mockAesKey(Buffer.from(text, 'base64')),
+  },
+  AESSealedData: { fromCombined: (text: string) => mockSealed(Buffer.from(text, 'base64')) },
+  aesEncryptAsync: async (plain: Uint8Array, key: { raw: Buffer }) => {
+    const crypto = jest.requireActual<typeof import('crypto')>('crypto');
+    const nonce = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', key.raw, nonce);
+    const text = Buffer.concat([c.update(plain), c.final()]);
+    return mockSealed(Buffer.concat([nonce, text, c.getAuthTag()]));
+  },
+  aesDecryptAsync: async (sealed: { raw: Buffer }, key: { raw: Buffer }) => {
+    const crypto = jest.requireActual<typeof import('crypto')>('crypto');
+    const d = crypto.createDecipheriv('aes-256-gcm', key.raw, sealed.raw.subarray(0, 12));
+    d.setAuthTag(sealed.raw.subarray(-16));
+    return new Uint8Array(Buffer.concat([d.update(sealed.raw.subarray(12, -16)), d.final()]));
+  },
 }));
+const mockAesKey = (raw: Buffer) => ({
+  raw,
+  encoded: async () => raw.toString('base64'),
+});
+const mockSealed = (raw: Buffer) => ({ raw, combined: async () => raw.toString('base64') });
+
+// The camera: a plain view that keeps its props, so a test can "scan" (`__camera.scan(text)`).
+jest.mock('expo-camera', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const state = { permission: { granted: true, canAskAgain: true }, onScan: undefined as unknown };
+  return {
+    __camera: {
+      state,
+      scan: (data: string) =>
+        (state.onScan as ((mockScan: object) => void) | undefined)?.({ data }),
+    },
+    CameraView: (props: { onBarcodeScanned?: unknown; testID?: string }) => {
+      state.onScan = props.onBarcodeScanned;
+      // Reflect.get keeps NativeWind's JSX transform from rewriting this call.
+      return Reflect.get(React, 'createElement')(View, { testID: props.testID });
+    },
+    useCameraPermissions: () => [state.permission, jest.fn(async () => state.permission)],
+  };
+});
 
 // Network state: online by default. Tests that need offline mock '@/lib/use-online'.
 jest.mock('expo-network', () => ({

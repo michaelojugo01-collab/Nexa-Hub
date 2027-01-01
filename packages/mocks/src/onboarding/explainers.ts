@@ -374,8 +374,27 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
   return out;
 }
 
+/** R15: what an organiser should know before moving an event or writing to its guests. */
+function eventRules(): RuleLine[] {
+  const r = EVENT_RULES;
+  return [
+    {
+      id: 'event_no_date',
+      text: `Tickets stay valid, and guests can have their money back while they wait. With no new date after ${r.postponeDays} days, the event is cancelled and everyone is refunded.`,
+    },
+    {
+      id: 'event_new_date',
+      text: `The new date has to be at least ${r.postponeNoticeHours} hours from now. Tickets stay valid, and guests can have their money back for ${r.changeRefundDays} days.`,
+    },
+    {
+      id: 'event_messages',
+      text: `Up to ${r.messagesPerDay} messages a day. Guests can’t reply.`,
+    },
+  ];
+}
+
 /** Rules the app shows next to its forms and buttons, with the server's own numbers. */
-function ruleLines(): RuleLine[] {
+function ruleLines(flagOn: (flag: string) => boolean): RuleLine[] {
   const minutes = (ms: number) => `${ms / 60_000} minutes`;
   return [
     { id: 'min_price', text: `${naira(PRODUCT_MIN_PRICE_KOBO)} or more` },
@@ -395,6 +414,7 @@ function ruleLines(): RuleLine[] {
       id: 'clicks',
       text: `Clicks are estimated: repeat opens within ${minutes(CLICK_REPEAT_MS)} count once.`,
     },
+    ...(flagOn('events') ? eventRules() : []),
     { id: 'seller_answer', text: `The seller has ${SELLER_RESPONSE_HOURS} hours to answer.` },
     {
       id: 'payout_pause',
@@ -431,7 +451,7 @@ export function explainers(flagOn: (flag: string) => boolean = () => false): Exp
     version: release.length
       ? `${EXPLAINERS_VERSION}+${release.map((e) => e.id).join('+')}`
       : EXPLAINERS_VERSION,
-    rules: ruleLines(),
+    rules: ruleLines(flagOn),
     explainers: [
       ...release,
       {

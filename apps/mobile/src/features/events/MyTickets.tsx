@@ -20,7 +20,9 @@ import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 
 import { copy } from './copy';
+import { doorCopy } from './door/copy';
 import { EventCover, IconLine, placeIcon, TicketBadge } from './event-ui';
+import { useDoorEvents } from './use-door-events';
 import { saveForOffline, useMyTickets, useSavedTickets, useTicketTransfers } from './use-events';
 
 const words = copy.tickets;
@@ -83,6 +85,24 @@ function Waiting({ transfers }: { transfers: TicketTransfer[] }) {
         ))}
       </Card>
     </View>
+  );
+}
+
+/** Someone asked me to check tickets at their event (organisers have it on their own page). */
+function Helping() {
+  const helping = useDoorEvents().data?.data.some((e) => e.role === 'staff');
+  if (!helping) return null;
+  return (
+    <Card flush className="mx-5 px-4">
+      <ListItem
+        icon="scan-outline"
+        title={doorCopy.list.row}
+        subtitle={doorCopy.list.rowBody}
+        onPress={() => router.push('/tickets/door')}
+        last
+        testID="tickets-door"
+      />
+    </Card>
   );
 }
 
@@ -152,6 +172,7 @@ export function MyTickets() {
       testID="tickets"
       header={
         <View className="gap-4 py-4">
+          <Helping />
           <Waiting transfers={transfers} />
           <SegmentedControl
             options={[

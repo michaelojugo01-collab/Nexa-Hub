@@ -63,6 +63,7 @@ const sync = (api: ApiClient, device: string, list: Scan[], sentAt = t.events.no
     deviceName: device,
     sentAt: at(sentAt),
     packIssuedAt: null,
+    wantPack: true,
     scans: list,
   });
 /** What a phone without network does: the signature, then the version and state in its list. */
@@ -86,7 +87,7 @@ describe('checking tickets', () => {
     const one = await sync(tunde, 'Tunde', [scan]);
     expect(one.results[0]).toMatchObject({ outcome: 'valid', name: 'Chidi Nwosu', tier: 'Entry' });
     expect(one.status.checkedInLabel).not.toBe(before);
-    expect(await offline(one.pack, code1)).toBe('already_used');
+    expect(await offline(one.pack!, code1)).toBe('already_used');
     // The answer got lost and the phone sends it again: still the same scan.
     expect((await sync(tunde, 'Tunde', [scan])).results[0]!.outcome).toBe('valid');
     const again = await sync(adaeze, 'Side', [
@@ -146,6 +147,24 @@ describe('checking tickets', () => {
         .map((s) => s.outcome)
         .sort(),
     ).toEqual(['already_used', 'valid']);
+  });
+
+  it('a lost answer: the phone decided alone, so the organiser is told', async () => {
+    const qr = await token(chidi, 'tkt_fx_chidi_live');
+    await sync(adaeze, 'Front', [scanOf({ ticketId: 'tkt_fx_chidi_live', token: qr })]);
+    const scan = scanOf({ ticketId: 'tkt_fx_chidi_live', token: qr });
+    const before = (await sync(tunde, 'Side', [scan])).status.alerts.length;
+    const again = await sync(tunde, 'Side', [{ ...scan, letIn: true }]);
+    expect(again.results[0]!.outcome).toBe('already_used');
+    expect(again.status.alerts).toHaveLength(before + 1);
+    const light = {
+      deviceId: 'x',
+      deviceName: 'x',
+      sentAt: at(t.events.now()),
+      packIssuedAt: null,
+    };
+    const res = await tunde.syncDoorScans(LIVE, { ...light, wantPack: false, scans: [] });
+    expect(res.pack).toBeNull();
   });
 
   it('corrects a phone whose clock is wrong', async () => {

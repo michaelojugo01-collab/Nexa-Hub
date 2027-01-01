@@ -39,3 +39,14 @@ export function useBrightScreen(active: boolean) {
     }, [active]),
   );
 }
+
+/** No sleeping while this screen is open (the door's scanner). */
+export function useAwake(tag: string) {
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS === 'web') return;
+      void activateKeepAwakeAsync(tag).catch(() => undefined);
+      return () => void deactivateKeepAwake(tag).catch(() => undefined);
+    }, [tag]),
+  );
+}

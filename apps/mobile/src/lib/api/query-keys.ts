@@ -314,6 +314,8 @@ export const queryKeys = {
   eventSections: (state: string | null) => ['ticketing', 'home', state] as const,
   events: (filters: string) => ['ticketing', 'list', filters] as const,
   event: (id: string) => ['ticketing', 'one', id] as const,
+  eventUpdates: (id: string) => ['ticketing', 'one', id, 'updates'] as const,
+  eventReviews: (id: string) => ['ticketing', 'one', id, 'reviews'] as const,
   ticketQuotes: (id: string) => ['ticketing', 'one', id, 'quote'] as const,
   ticketQuote: (id: string, selection: string) =>
     ['ticketing', 'one', id, 'quote', selection] as const,
@@ -324,6 +326,9 @@ export const queryKeys = {
   myTicket: (id: string) => ['tickets', 'one', id] as const,
   savedTickets: ['saved-tickets'] as const,
   savedTicket: (id: string) => ['saved-tickets', id] as const,
+  /** The door: events I check tickets for, and where one stands. */
+  doorEvents: ['door', 'events'] as const,
+  doorStatus: (id: string) => ['door', 'one', id] as const,
   ticketTransfersAll: ['ticket-transfers'] as const,
   ticketTransfers: ['ticket-transfers', 'list'] as const,
   ticketTransfer: (id: string) => ['ticket-transfers', 'one', id] as const,
@@ -331,5 +336,10 @@ export const queryKeys = {
   myEvents: ['my-events', 'list'] as const,
   myEvent: (id: string) => ['my-events', 'one', id] as const,
   eventPromoCodes: (id: string) => ['my-events', 'one', id, 'promo-codes'] as const,
+  eventMoney: (id: string) => ['my-events', 'one', id, 'money'] as const,
+  eventGuests: (id: string, status: string, q: string) =>
+    ['my-events', 'one', id, 'guests', status, q] as const,
+  eventMessages: (id: string) => ['my-events', 'one', id, 'messages'] as const,
+  eventStaff: (id: string) => ['my-events', 'one', id, 'staff'] as const,
   campusGroups: ['my-events', 'groups'] as const,
 };

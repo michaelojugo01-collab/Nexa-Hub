@@ -152,6 +152,7 @@ describe('the early payout, settling and owing', () => {
       deviceName: 'Front door',
       sentAt: new Date(t.events.now()).toISOString(),
       packIssuedAt: null,
+      wantPack: false,
       scans: [
         {
           scanId: 's1',

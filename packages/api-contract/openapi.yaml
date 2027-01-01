@@ -30026,6 +30026,9 @@ components:
             - days_left
             - admin_adjustment_approval
             - admin_escrow_release
+            - event_no_date
+            - event_new_date
+            - event_messages
         text:
           type: string
       example:
@@ -42158,8 +42161,11 @@ components:
     EventTicketJoin:
       type: object
       description: 'Online events. The link itself has its own endpoint (Part B).'
-      required: [opensAt, label]
+      required: [open, opensAt, label]
       properties:
+        open:
+          type: boolean
+          description: 'True while `POST /v1/me/tickets/{id}/join` gives the link.'
         opensAt:
           type: string
           format: date-time
@@ -43716,7 +43722,7 @@ components:
         ticketId:
           type: string
         version:
-          description: 'From the QR; null for a check by name.'
+          description: 'From the QR, or from the guest list for a check by name.'
           type: [integer, 'null']
         token:
           description: 'The whole QR, so the server can check it too.'
@@ -43734,8 +43740,11 @@ components:
 
     DoorSync:
       type: object
-      required: [deviceId, deviceName, sentAt, packIssuedAt, scans]
+      required: [deviceId, deviceName, sentAt, packIssuedAt, wantPack, scans]
       properties:
+        wantPack:
+          type: boolean
+          description: 'True for a fresh guest list in the answer. False while scanning, to save data.'
         deviceId:
           type: string
         deviceName:
@@ -43784,9 +43793,10 @@ components:
           items:
             $ref: '#/components/schemas/DoorScanResult'
         pack:
-          description: 'The newest list, so every sync also refreshes it.'
-          allOf:
-          - {$ref: '#/components/schemas/DoorPack'}
+          description: 'The newest list, when `wantPack` asked for it.'
+          anyOf:
+          - $ref: '#/components/schemas/DoorPack'
+          - type: 'null'
         status:
           $ref: '#/components/schemas/DoorStatus'
 

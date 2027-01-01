@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   DetailRow,
+  ListGroup,
   ListItem,
   ProgressBar,
   Screen,
@@ -26,9 +27,12 @@ import { dateTimeLabel } from './DateTimeField';
 import { EventCover, IconLine, openEvent, placeIcon } from './event-ui';
 import { MyEventBadge } from './MyEventsScreen';
 import { ownerCopy } from './owner-copy';
+import { useDoorEvents } from './use-door-events';
 import { useDeleteEvent, useEventSales, useMyEvent } from './use-my-events';
 
 const words = ownerCopy.event;
+type Page =
+  'guests' | 'messages' | 'money' | 'helpers' | 'promo-codes' | 'details' | 'date' | 'cancel';
 
 /** What sold and what it brings, every figure as the server sent it. */
 function Sales({ sales: s }: { sales: NonNullable<MyEvent['sales']> }) {
@@ -71,6 +75,10 @@ function Details({ event: e }: { event: MyEvent }) {
   const title = e.input.title || ownerCopy.list.untitled;
   const p = e.preview;
   const open = p && !['draft', 'in_review', 'rejected'].includes(e.state) ? p : null;
+  const door = useDoorEvents(e.can.checkIn).data?.data.find((d) => d.id === e.id);
+  const at = (page: Page) =>
+    router.push({ pathname: `/seller/events/[id]/${page}`, params: { id: e.id } } as never);
+  const check = () => router.push({ pathname: '/tickets/door/[id]', params: { id: e.id } });
   const run = (action: 'pause' | 'resume', done: string) =>
     sales.mutate(action, {
       onSuccess: () => toast.show(done, 'success'),
@@ -101,6 +109,8 @@ function Details({ event: e }: { event: MyEvent }) {
             }
             testID="my-event-edit"
           />
+        ) : door?.open ? (
+          <Button label={words.checkIn} fullWidth onPress={check} testID="my-event-door" />
         ) : open ? (
           <Button label={words.share} fullWidth onPress={share} testID="my-event-share" />
         ) : undefined
@@ -129,31 +139,98 @@ function Details({ event: e }: { event: MyEvent }) {
             testID="my-event-note"
           />
         ) : null}
+        {e.pendingChange ? (
+          <Notice
+            icon="time-outline"
+            title={words.change}
+            body={[e.pendingChange.title, e.pendingChange.venueLabel, e.pendingChange.label]
+              .filter(Boolean)
+              .join('\n')}
+            testID="my-event-change"
+          />
+        ) : null}
         {e.sales ? <Sales sales={e.sales} /> : null}
-        {open || e.can.promoCodes ? (
-          <Card flush className="px-4">
-            {e.can.promoCodes ? (
-              <ListItem
-                icon="pricetags-outline"
-                title={words.promo}
-                subtitle={words.promoBody}
-                onPress={() =>
-                  router.push({ pathname: '/seller/events/[id]/promo-codes', params: { id: e.id } })
-                }
-                last={!open}
-                testID="my-event-promo"
-              />
-            ) : null}
-            {open ? (
-              <ListItem
-                icon="eye-outline"
-                title={words.view}
-                onPress={() => openEvent({ id: e.id })}
-                last
-                testID="my-event-view"
-              />
-            ) : null}
-          </Card>
+        <ListGroup title={words.runIt} testID="my-event-run">
+          {door && !door.open ? (
+            <ListItem
+              icon="scan-outline"
+              title={words.checkIn}
+              subtitle={door.label}
+              fullText
+              onPress={check}
+              testID="my-event-check-in"
+            />
+          ) : null}
+          {e.can.attendees ? (
+            <ListItem
+              icon="people-outline"
+              title={words.guests}
+              subtitle={words.guestsBody}
+              onPress={() => at('guests')}
+              testID="my-event-guests"
+            />
+          ) : null}
+          {e.can.sendUpdate ? (
+            <ListItem
+              icon="megaphone-outline"
+              title={words.messages}
+              subtitle={words.messagesBody}
+              onPress={() => at('messages')}
+              testID="my-event-messages"
+            />
+          ) : null}
+          {e.can.money ? (
+            <ListItem
+              icon="cash-outline"
+              title={words.money}
+              subtitle={words.moneyBody}
+              onPress={() => at('money')}
+              testID="my-event-money"
+            />
+          ) : null}
+          {e.can.staff ? (
+            <ListItem
+              icon="person-add-outline"
+              title={words.helpers}
+              subtitle={words.helpersBody}
+              onPress={() => at('helpers')}
+              testID="my-event-helpers"
+            />
+          ) : null}
+          {e.can.promoCodes ? (
+            <ListItem
+              icon="pricetags-outline"
+              title={words.promo}
+              subtitle={words.promoBody}
+              onPress={() => at('promo-codes')}
+              testID="my-event-promo"
+            />
+          ) : null}
+          {e.can.changeDetails ? (
+            <ListItem
+              icon="create-outline"
+              title={words.details}
+              subtitle={words.detailsBody}
+              onPress={() => at('details')}
+              testID="my-event-details"
+            />
+          ) : null}
+          {open ? (
+            <ListItem
+              icon="eye-outline"
+              title={words.view}
+              onPress={() => openEvent({ id: e.id })}
+              testID="my-event-view"
+            />
+          ) : null}
+        </ListGroup>
+        {e.can.setNewDate ? (
+          <Button
+            label={words.newDate}
+            fullWidth
+            onPress={() => at('date')}
+            testID="my-event-new-date"
+          />
         ) : null}
         {e.can.pause ? (
           <Button
@@ -173,6 +250,24 @@ function Details({ event: e }: { event: MyEvent }) {
             loading={sales.isPending}
             onPress={() => run('resume', words.resumed)}
             testID="my-event-resume"
+          />
+        ) : null}
+        {e.can.postpone ? (
+          <Button
+            label={words.postpone}
+            variant="ghost"
+            fullWidth
+            onPress={() => at('date')}
+            testID="my-event-postpone"
+          />
+        ) : null}
+        {e.can.cancel ? (
+          <Button
+            label={words.cancel}
+            variant="ghost"
+            fullWidth
+            onPress={() => at('cancel')}
+            testID="my-event-cancel"
           />
         ) : null}
         {e.can.delete ? (

@@ -9,3 +9,6 @@ export {
   NotAvailableScreen as MockCheckoutScreen,
   NotAvailableScreen as NotificationLogScreen,
 };
+
+/** R15: the pretend ticket scanner. A release build has only the camera. */
+export const PretendScanner = () => null;

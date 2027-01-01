@@ -135,14 +135,17 @@ export function Loaded<T>({
 type Page<T> = { data: T[]; nextCursor: string | null };
 
 /** A paged list with every state. The server's order is kept as it is. */
-export function PagedList<T extends { id: string }>({
+export function PagedList<T>({
   query,
+  keyOf = (item) => (item as { id: string }).id,
   header,
   empty,
   renderItem,
   testID,
 }: {
   query: UseInfiniteQueryResult<InfiniteData<Page<T>>, Error>;
+  /** What names one item (its `id`, unless it has another name for it). */
+  keyOf?: (item: T) => string;
   header?: ReactElement;
   empty: ReactElement;
   renderItem: (item: T) => ReactElement;
@@ -154,7 +157,7 @@ export function PagedList<T extends { id: string }>({
     <FlashList<T>
       testID={`${testID}-list`}
       data={items}
-      keyExtractor={(i) => i.id}
+      keyExtractor={keyOf}
       ListHeaderComponent={header}
       ListEmptyComponent={
         query.isPending ? (

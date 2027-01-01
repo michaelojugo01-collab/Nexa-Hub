@@ -19,6 +19,7 @@ export const DELETED_ON_SIGN_OUT = {
     /^nexa-home-v1\.json$/,
     /^nexa-guidance\.json$/,
     /^earner-moments\.json$/,
+    /^nexa-door-/, // R15: encrypted guest lists and scans waiting to be sent
   ],
   cache: [
     /^statements$/,
@@ -36,6 +37,18 @@ export const KEPT_ON_SIGN_OUT = {
   document: [/^display-prefs\.json$/, /^nexa-analytics-id-v1\.json$/, /^nexa-mock-/],
   cache: [] as RegExp[],
 };
+
+/** The names of our own files in the documents folder that match. */
+export function documentNames(rule: RegExp): string[] {
+  try {
+    return new Directory(Paths.document)
+      .list()
+      .map((f) => decodeURIComponent(f.uri.replace(/\/+$/, '').split('/').pop() ?? ''))
+      .filter((name) => rule.test(name));
+  } catch {
+    return [];
+  }
+}
 
 /** Deletes everything on the list. Never throws: signing out must always finish. */
 export function deleteLocalFiles() {

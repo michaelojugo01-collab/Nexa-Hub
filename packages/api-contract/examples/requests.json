@@ -1103,7 +1103,8 @@
           "at": "2027-01-01T18:30:18.148Z",
           "ticketId": "tkt_fx_chidi_live"
         }
-      ]
+      ],
+      "wantPack": true
     }
   },
   "transferTicket": {

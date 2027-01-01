@@ -34,10 +34,12 @@ describe('no event maths in the app (R15)', () => {
     ));
   it.each(rules)('has no %s', (_, pattern) => expect(hits(pattern)).toEqual([]));
 
-  it('only the organiser’s editor knows the join link', () =>
+  it('only the organiser’s forms and the one Join call know the link', () =>
     expect([...new Set(hits(/joinUrl/).map((h) => h.split(':')[0]))].sort()).toEqual([
+      'ChangeEventScreens.tsx',
       'EventEditorScreen.tsx',
       'event-draft.ts',
+      'join-event.ts',
     ]));
   it('never logs a ticket code or token', () => expect(hits(/console\.|logger\./)).toEqual([]));
 });

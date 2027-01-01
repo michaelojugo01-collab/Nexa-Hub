@@ -44,6 +44,7 @@ const TYPES: NotificationTarget['type'][] = [
   'ticket',
   'ticket_transfer',
   'my_event',
+  'event_door',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -154,6 +155,9 @@ export function hrefFor(target: unknown): Href {
     case 'my_event':
       // R15: reviewed, a sale, sold out: the organiser's own page.
       return id ? (`/seller/events/${id}` as Href) : ('/seller/events' as Href);
+    case 'event_door':
+      // R15: a helper invite, or two people on one ticket.
+      return id ? (`/tickets/door/${id}` as Href) : ('/tickets/door' as Href);
     default:
       return '/notifications';
   }

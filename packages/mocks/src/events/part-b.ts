@@ -1215,6 +1215,10 @@ export class EventPartB {
       if (!before) {
         const signed = s.token ? real.get(s.id)! : null;
         if (this.judge(e, s, signed, { deviceId, deviceName, staffId: user.id })) flagged += 1;
+      } else if (s.letIn && !before.letIn && before.outcome !== 'valid') {
+        // Our first answer got lost on the way, so the phone decided alone and let them in.
+        Object.assign(before, { letIn: true, conflict: true });
+        flagged += 1;
       }
       results.push(this.resultView(this.db.scans[s.id]!));
     }
@@ -1222,7 +1226,7 @@ export class EventPartB {
     await this.tellConflicts(e, flagged);
     return ok({
       results,
-      pack: await this.packView(e),
+      pack: body.wantPack === true ? await this.packView(e) : null,
       status: this.statusView(e, user.id),
     });
   }

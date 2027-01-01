@@ -26,6 +26,7 @@ const KEYS = {
   pushAsk: 'nexa.notifications.ask',
   linkTag: 'nexa.attribution.lastTag',
   savedTickets: 'nexa.tickets.ids',
+  doorKey: 'nexa.tickets.doorKey',
 } as const;
 
 /** Secure storage allows letters, digits, `.`, `-` and `_` in a name. */
@@ -94,6 +95,7 @@ export const secureStorage = {
         KEYS.firstSaleSeen,
         KEYS.pushDeviceId,
         KEYS.linkTag,
+        KEYS.doorKey,
         // The lock belongs to the person who set it: the next one can't know the PIN.
         KEYS.lockMode,
         KEYS.lockPin,
@@ -134,6 +136,10 @@ export const secureStorage = {
       await keychain.remove(ticketKey(id)).catch(() => undefined);
     await keychain.remove(KEYS.savedTickets).catch(() => undefined);
   },
+
+  /** R15: the key to the guest lists kept for a door without network. Gone = lists unreadable. */
+  getDoorKey: () => get(KEYS.doorKey),
+  setDoorKey: (key: string) => keychain.set(KEYS.doorKey, key),
 
   /** Checkout (F6): the payment method chosen last time (a preference, not secret). */
   async getLastPaymentMethod() {

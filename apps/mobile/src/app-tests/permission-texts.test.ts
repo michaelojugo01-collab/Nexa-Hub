@@ -12,9 +12,14 @@ const picker = app.expo.plugins.find(
   (p): p is [string, Record<string, string>] => p[0] === 'expo-image-picker',
 )![1];
 
-it('the camera text names both uses', () => {
-  for (const use of ['products', 'ID', 'proof of address'])
+it('the camera text names every use, the same in both libraries', () => {
+  for (const use of ['products', 'ID', 'proof of address', 'scan tickets'])
     expect(picker.cameraPermission).toContain(use);
+  const scanner = app.expo.plugins.find(
+    (p): p is [string, Record<string, string>] => p[0] === 'expo-camera',
+  )![1];
+  expect(scanner.cameraPermission).toBe(picker.cameraPermission);
+  expect(scanner).toMatchObject({ microphonePermission: false, recordAudioAndroid: false });
 });
 
 it('the photos text names every use', () => {

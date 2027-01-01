@@ -1,5 +1,6 @@
 import {
   isApiError,
+  type EventReviewCreate,
   type EventTicket,
   type TicketCheckout,
   type TicketQuote,
@@ -149,6 +150,8 @@ export function useMyTickets(group: 'upcoming' | 'past', enabled = true) {
   });
 }
 
+const JOIN_CHECK_MS = 60_000;
+
 /** One ticket, and a copy kept on the phone for the door. */
 async function fetchTicket(id: string): Promise<EventTicket> {
   try {
@@ -170,6 +173,8 @@ export function useTicket(id: string) {
     queryFn: () => fetchTicket(id),
     enabled: on && !!id,
     staleTime: 0,
+    // An online event's Join button appears by itself when the server opens the room.
+    refetchInterval: (q) => (q.state.data?.join && !q.state.data.join.open ? JOIN_CHECK_MS : false),
   });
   const unreachable = online.isError && isOfflineError(online.error);
   const saved = useQuery({
@@ -256,5 +261,56 @@ export function useCancelTransfer(id: string) {
     mutationFn: () => api.cancelTicketTransfer(id),
     onSuccess: (t) => queryClient.setQueryData(queryKeys.ticketTransfer(id), t),
     onSettled: transfersChanged,
+  });
+}
+
+/** POST /v1/me/tickets/{id}/refund: the whole order, in full. The server says if it may. */
+export function useRefundTicket(id: string) {
+  return useMutation({
+    mutationFn: () => api.refundTicketOrder(id),
+    onSuccess: (ticket) => {
+      queryClient.setQueryData(queryKeys.myTicket(id), ticket);
+      void keepTicket(ticket);
+      if (ticket.orderId)
+        void queryClient.invalidateQueries({ queryKey: queryKeys.order(ticket.orderId) });
+      placesChanged();
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.myTicketsAll }),
+  });
+}
+
+/** PUT /v1/me/tickets/{id}/review: one per person and event; sending again changes it. */
+export function useReviewEvent(id: string, eventId: string) {
+  return useMutation({
+    mutationFn: (body: EventReviewCreate) => api.reviewEvent(id, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myTicket(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.event(eventId) });
+    },
+  });
+}
+
+/** GET /v1/ticketing/events/{id}/updates: the organiser's messages, for guests. Read only. */
+export function useEventUpdates(id: string) {
+  const on = useOn();
+  const signedIn = useSignedIn();
+  return useInfiniteQuery({
+    queryKey: queryKeys.eventUpdates(id),
+    queryFn: ({ pageParam }) => api.listEventUpdates(id, { cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: on && signedIn && !!id,
+  });
+}
+
+/** GET /v1/ticketing/events/{id}/reviews: what guests said about this organiser's events. */
+export function useEventReviews(id: string) {
+  const on = useOn();
+  return useInfiniteQuery({
+    queryKey: queryKeys.eventReviews(id),
+    queryFn: ({ pageParam }) => api.listEventReviews(id, { cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: on && !!id,
   });
 }

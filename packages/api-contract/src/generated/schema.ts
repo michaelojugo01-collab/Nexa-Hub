@@ -15259,7 +15259,10 @@ export interface components {
         | 'rights_takedown'
         | 'days_left'
         | 'admin_adjustment_approval'
-        | 'admin_escrow_release';
+        | 'admin_escrow_release'
+        | 'event_no_date'
+        | 'event_new_date'
+        | 'event_messages';
       text: string;
     };
     Explainers: {
@@ -21543,6 +21546,8 @@ export interface components {
     };
     /** @description Online events. The link itself has its own endpoint (Part B). */
     EventTicketJoin: {
+      /** @description True while `POST /v1/me/tickets/{id}/join` gives the link. */
+      open: boolean;
       /** Format: date-time */
       opensAt: string;
       label: string;
@@ -22221,7 +22226,7 @@ export interface components {
       /** @description Made by the phone. Sending it twice counts once. */
       scanId: string;
       ticketId: string;
-      /** @description From the QR; null for a check by name. */
+      /** @description From the QR, or from the guest list for a check by name. */
       version: number | null;
       /** @description The whole QR, so the server can check it too. */
       token: string | null;
@@ -22236,6 +22241,8 @@ export interface components {
       at: string;
     };
     DoorSync: {
+      /** @description True for a fresh guest list in the answer. False while scanning, to save data. */
+      wantPack: boolean;
       deviceId: string;
       deviceName: string;
       /**
@@ -22260,8 +22267,8 @@ export interface components {
     };
     DoorSyncResult: {
       results: components['schemas']['DoorScanResult'][];
-      /** @description The newest list, so every sync also refreshes it. */
-      pack: components['schemas']['DoorPack'];
+      /** @description The newest list, when `wantPack` asked for it. */
+      pack: components['schemas']['DoorPack'] | null;
       status: components['schemas']['DoorStatus'];
     };
     AdminEventSummary: {

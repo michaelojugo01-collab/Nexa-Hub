@@ -22,7 +22,7 @@ import { openExternal } from '@/lib/open-external';
 import { shareLink } from '@/lib/share';
 import { toast } from '@/stores/toast-store';
 
-import { shareCalendarFile } from './calendar';
+import { shareCalendarFile } from './share-file';
 import { copy } from './copy';
 import { EventBadge, EventCover, placeIcon } from './event-ui';
 import { useEvent, useSignedIn } from './use-events';
@@ -327,6 +327,20 @@ function EventView({ event: e }: { event: HostedEvent }) {
             </View>
             {e.organiser.verified ? <Badge label={words.verified} icon="checkmark-circle" /> : null}
           </View>
+          {e.organiser.ratingLabel ? (
+            <Card flush className="px-4">
+              <ListItem
+                icon="star-outline"
+                title={e.organiser.ratingLabel}
+                subtitle={copy.review.see}
+                onPress={() =>
+                  router.push({ pathname: '/events/[id]/reviews', params: { id: e.id } })
+                }
+                last
+                testID="event-rating"
+              />
+            </Card>
+          ) : null}
           {e.organiser.storeSlug ? (
             <Button
               label={words.seeStore}

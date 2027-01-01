@@ -12,6 +12,7 @@ import { openExternal } from '@/lib/open-external';
 import { copy } from './copy';
 import { placeIcon, TicketBadge } from './event-ui';
 import { passOf, type SavedTicket } from './saved-tickets';
+import { JoinCard, ProblemRow, RefundPart, ReviewPart, UpdatesRow } from './TicketExtras';
 import { useBrightScreen } from './use-bright-screen';
 import { useMyTickets, useTicket } from './use-events';
 
@@ -130,19 +131,22 @@ function Online({ ticket: t }: { ticket: EventTicket }) {
   return (
     <>
       <Siblings ticket={t} />
+      {t.notice ? (
+        <Notice
+          title={t.notice.title}
+          body={t.notice.message}
+          icon="alert-circle-outline"
+          testID="ticket-notice"
+        />
+      ) : null}
       <Pass pass={pass} />
+      <ReviewPart key={t.review.mine?.at} ticket={t} />
       {t.checkIdNote ? (
         <Notice body={t.checkIdNote} icon="id-card-outline" testID="ticket-check-id" />
       ) : null}
-      {t.join ? (
-        <Notice
-          title={words.online}
-          body={t.join.label}
-          icon="videocam-outline"
-          testID="ticket-join"
-        />
-      ) : null}
+      <JoinCard ticket={t} />
       <Facts pass={pass} onPlace={venue ? () => void openExternal(venue.mapUrl) : undefined} />
+      <UpdatesRow ticket={t} />
       {send?.pending ? (
         <Card flush className="px-4">
           <ListItem
@@ -176,14 +180,8 @@ function Online({ ticket: t }: { ticket: EventTicket }) {
           </Text>
         </View>
       ) : null}
-      <View className="gap-1">
-        <Text variant="label" className="text-text">
-          {words.refunds}
-        </Text>
-        <Text className="text-body-sm text-text-muted">
-          {t.refundPolicy.label}. {t.refundPolicy.description}
-        </Text>
-      </View>
+      <RefundPart ticket={t} />
+      <ProblemRow ticket={t} />
       <Card flush className="px-4">
         <ListItem
           icon="information-circle-outline"

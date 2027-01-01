@@ -15,7 +15,6 @@ import {
   Screen,
   ScreenHeader,
   SegmentedControl,
-  Sheet,
   StepProgress,
   Text,
   Toggle,
@@ -41,6 +40,7 @@ import { EventCover } from './event-ui';
 import { pickEventImage } from './image-upload';
 import { RadioCard } from './NewEventScreen';
 import { ownerCopy } from './owner-copy';
+import { StateField } from './StateField';
 import { useEventOptions } from './use-events';
 import {
   useAddEventImage,
@@ -226,45 +226,6 @@ function DetailsStep(props: StepProps) {
   );
 }
 
-function StateField({ options, draft: d, set, problem }: StepProps) {
-  const w = copy.place;
-  const [open, setOpen] = useState(false);
-  const chosen = options.states.find((s) => s.key === d.stateSlug);
-  return (
-    <View className="gap-1">
-      <Card flush className="px-4">
-        <ListItem
-          title={w.state}
-          subtitle={chosen?.label ?? w.choose}
-          onPress={() => setOpen(true)}
-          last
-          testID="event-editor-state"
-        />
-      </Card>
-      <Problem message={problem('venue.stateSlug')} />
-      <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title={w.state}
-        testID="event-editor-states">
-        <ScrollView className="max-h-sheet-list">
-          {options.states.map((s) => (
-            <ListItem
-              key={s.key}
-              title={s.label}
-              onPress={() => {
-                set({ stateSlug: s.key });
-                setOpen(false);
-              }}
-              testID={`event-editor-state-${s.key}`}
-            />
-          ))}
-        </ScrollView>
-      </Sheet>
-    </View>
-  );
-}
-
 function PlaceStep(props: StepProps) {
   const { event: e, draft: d, set, problem } = props;
   const w = copy.place;
@@ -330,7 +291,13 @@ function PlaceStep(props: StepProps) {
             error={problem('venue.city')}
             testID="event-editor-city"
           />
-          <StateField {...props} />
+          <StateField
+            states={props.options.states}
+            value={d.stateSlug}
+            onChange={(stateSlug) => set({ stateSlug })}
+            error={problem('venue.stateSlug')}
+            testID="event-editor-state"
+          />
         </>
       ) : (
         <>
