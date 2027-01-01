@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2027-01-01 — R15: events and tickets (new module, plan approved)
+
+**R15 is not in the spec PDF** (it leaves event ticketing out; Part 9 #11 asked for a separate decision). The owner added it and
+approved the plan. The module card is `docs/r15-spec.md`: state diagrams, the offline check-in design, rules E1–E22 (every number a
+default, not final) and the lawyer's list. Built dark behind `events`, `eventEarlyPayouts` and `eventTransfers` (the brief's
+`event_early_payouts` and `event_transfers`, written like every other flag here). All endpoints are **proposed** (tag `Events`).
+
+- **Two parts.** A: creation to transfers. B: check-in, refunds, cancelling, postponing, payouts, web, admin. **Part A must not be
+  switched on alone**: it takes ticket money but can't refund it or check anyone in.
+- **The concert:** the spec wants ticketing by March 1. R15 is front end and mock only, so it can't sell real tickets by itself.
+- **Nexa's fee is refunded when an event is cancelled** (E5), like every refund today.
+- **The QR code doesn't refresh** (E12): buyers have poor network at venues too. A transferred ticket's screenshot is refused, and a
+  copy of a good one works once.
+- **Early payouts** are limited by a reserve of Nexa's own money, so a cancelled event can always refund everyone (E3).
+- **Libraries approved:** `expo-camera`, `@noble/ed25519`, `expo-brightness`, `expo-keep-awake`. Encryption (`expo-crypto`) and sound
+  (`expo-audio`) are already here; adding to a calendar needs no library.
+
 ## 2026-12-23 — Backend Phase 0, Part B (owner: "Approved", after the Part A report)
 
 The frame of the backend. No business logic, no money code, no provider.
