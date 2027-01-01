@@ -7,7 +7,8 @@ import type {
 } from '@nexa/api-contract';
 
 import { iso, money } from '../earner/shared';
-import { DAY, emptyEvent, HOUR, lagosAt, type TicketTypeRecord } from './rules';
+import { DAY, emptyEvent, HOUR, lagosAt, MINUTE, type TicketTypeRecord } from './rules';
+import type { ReviewRecord, StaffRecord, UpdateRecord } from './part-b';
 import type { CampusGroupRecord, EventRecord, PromoRecord } from './server';
 
 /**
@@ -44,6 +45,20 @@ export type SeedSale = {
   agoDays: number;
   /** Fixed ids for the tickets, for links in fixtures and screenshots. */
   ticketIds?: string[];
+  /** Where the buyer came from (R6). */
+  source?: string;
+  /** The guest agreed to share their contacts (E20). */
+  contacts?: boolean;
+  answers?: Record<string, string>;
+};
+/** A ticket that was let in: a named one, or the nth one still unused. */
+export type SeedScan = {
+  eventId: string;
+  ticketId?: string;
+  nth?: number;
+  at: number;
+  device: string;
+  again?: { at: number; device: string };
 };
 
 export function eventFixtures(now: number) {
@@ -57,6 +72,8 @@ export function eventFixtures(now: number) {
       state: EventState;
       days: number;
       from: number;
+      /** The exact start, for events that are on now. */
+      at?: number;
       hours: number;
       doors?: number;
       input: Partial<EventInput> & { title: string };
@@ -64,9 +81,10 @@ export function eventFixtures(now: number) {
       photos?: string[];
       note?: string;
       refund?: EventRefundPolicyKey;
+      more?: Partial<EventRecord>;
     },
   ) => {
-    const startsAt = lagosAt(now, o.days, o.from);
+    const startsAt = o.at ?? lagosAt(now, o.days, o.from);
     const published = !['draft', 'in_review', 'rejected'].includes(o.state);
     events.push({
       id,
@@ -107,6 +125,7 @@ export function eventFixtures(now: number) {
       publishedAt: published ? now - 15 * DAY : null,
       heldBack: {},
       soldOutTold: [],
+      ...o.more,
     });
   };
   const lagosVenue = (name: string, address: string, landmark: string | null = null) => ({
@@ -121,6 +140,7 @@ export function eventFixtures(now: number) {
     slug: 'lagos-design-night',
     by: ['seller', 'usr_adaeze'],
     state: 'published',
+    more: { views: 1_284 },
     days: 12,
     from: 18,
     hours: 4,
@@ -254,7 +274,8 @@ export function eventFixtures(now: number) {
     slug: 'ankara-after-dark',
     by: ['seller', 'usr_kemi'],
     state: 'published',
-    days: 15,
+    more: { views: 2_610 },
+    days: 13,
     from: 21,
     hours: 6,
     doors: 1,
@@ -309,6 +330,7 @@ export function eventFixtures(now: number) {
     slug: 'sunset-film-club',
     by: ['seller', 'usr_kemi'],
     state: 'postponed',
+    more: { postponedAt: now - 3 * DAY, views: 140 },
     days: 8,
     from: 17,
     hours: 3,
@@ -334,7 +356,7 @@ export function eventFixtures(now: number) {
       description: 'An easy morning run around Ikoyi for every level, with water at each stop.',
       venue: lagosVenue('Ikoyi Club gate', 'Ikoyi Club Road, Ikoyi'),
       capacity: 50,
-      ticketTypes: [ticket({ id: 'tt_run', name: 'Runner', quantity: 50 })],
+      ticketTypes: [ticket({ id: 'tt_run', name: 'Runner', price: 2_000, quantity: 50 })],
     },
   });
   add('evt_fx_past', {
@@ -373,6 +395,128 @@ export function eventFixtures(now: number) {
         ticketTypes: [ticket({ id: `tt_${id}`, name: 'Free entry', quantity: 30 })],
       },
     });
+  add('evt_fx_summit', {
+    slug: 'creators-summit-lagos',
+    by: ['seller', 'usr_adaeze'],
+    state: 'published',
+    more: { views: 3_905 },
+    days: 9,
+    from: 9,
+    hours: 8,
+    doors: 1,
+    refund: 'until_24_hours',
+    input: {
+      title: 'Creators’ Summit Lagos',
+      categorySlug: 'business',
+      description:
+        'One full day on turning what you make into a living: pricing, contracts, tax and talking to brands.',
+      lineup: [{ name: 'Adaeze Okafor', role: 'Host' }],
+      venue: lagosVenue('Harbour Point', '4 Wilmot Point Road, Victoria Island'),
+      capacity: 250,
+      ticketTypes: [ticket({ id: 'tt_summit', name: 'Full day', price: 40_000, quantity: 250 })],
+    },
+  });
+  add('evt_fx_live', {
+    slug: 'poster-making-night',
+    by: ['seller', 'usr_adaeze'],
+    state: 'live',
+    more: { views: 612 },
+    days: 0,
+    from: 0,
+    at: now - HOUR,
+    hours: 4,
+    doors: 1,
+    input: {
+      title: 'Poster Making Night',
+      categorySlug: 'arts',
+      description: 'Screen print two posters, take them home, and meet other people who like ink.',
+      venue: lagosVenue('Print Room', '8 Commercial Avenue, Yaba', 'Above the bakery'),
+      capacity: 40,
+      ticketTypes: [
+        ticket({ id: 'tt_poster', name: 'Entry', price: 3_000, quantity: 30 }),
+        ticket({ id: 'tt_poster_vip', name: 'Front table', price: 6_000, quantity: 10 }),
+      ],
+      questions: [
+        {
+          id: 'q_poster_shirt',
+          label: 'Apron size',
+          kind: 'choice',
+          options: ['Small', 'Medium', 'Large'],
+          required: true,
+        },
+      ],
+    },
+  });
+  add('evt_fx_online_now', {
+    slug: 'exam-week-questions',
+    kind: 'online',
+    by: ['seller', 'usr_tunde'],
+    state: 'published',
+    days: 0,
+    from: 0,
+    at: now + 20 * MINUTE,
+    hours: 1,
+    input: {
+      title: 'Exam Week: Ask Me Anything',
+      categorySlug: 'workshops',
+      description: 'An hour of questions about exams, sleep and planning. Cameras off is fine.',
+      online: { platform: 'Google Meet', joinUrl: 'https://meet.example.com/exam-week' },
+      capacity: 100,
+      ticketTypes: [ticket({ id: 'tt_ama', name: 'Free entry', quantity: 100 })],
+    },
+  });
+  add('evt_fx_yesterday', {
+    slug: 'thrift-and-tunes',
+    by: ['seller', 'usr_kemi'],
+    state: 'ended',
+    more: { views: 330 },
+    days: 0,
+    from: 0,
+    at: now - 26 * HOUR,
+    hours: 4,
+    input: {
+      title: 'Thrift and Tunes',
+      categorySlug: 'music',
+      description: 'Racks of second-hand finds, a live band and small chops.',
+      venue: lagosVenue('Garden Yard', '20 Bode Thomas Street, Surulere'),
+      capacity: 60,
+      ticketTypes: [ticket({ id: 'tt_thrift', name: 'Entry', price: 2_500, quantity: 60 })],
+    },
+  });
+  add('evt_fx_settled', {
+    slug: 'logo-clinic',
+    by: ['seller', 'usr_adaeze'],
+    state: 'ended',
+    more: { views: 205 },
+    days: -12,
+    from: 14,
+    hours: 3,
+    input: {
+      title: 'Logo Clinic',
+      categorySlug: 'workshops',
+      description: 'Bring a logo that isn’t working and leave with three ways to fix it.',
+      venue: lagosVenue('The Zone', '12 Gbagada Expressway, Gbagada'),
+      capacity: 25,
+      ticketTypes: [ticket({ id: 'tt_logo', name: 'Seat', price: 4_000, quantity: 25 })],
+    },
+  });
+  add('evt_fx_no_show', {
+    slug: 'rooftop-karaoke',
+    by: ['seller', 'usr_funmi'],
+    state: 'ended',
+    more: { views: 96 },
+    days: -4,
+    from: 18,
+    hours: 3,
+    input: {
+      title: 'Rooftop Karaoke',
+      categorySlug: 'music',
+      description: 'Sing badly with good people, on a roof in Yaba.',
+      venue: lagosVenue('Freedom Hall roof', '4 Herbert Macaulay Way, Yaba'),
+      capacity: 30,
+      ticketTypes: [ticket({ id: 'tt_karaoke', name: 'Entry', price: 2_000, quantity: 30 })],
+    },
+  });
   add('evt_fx_changes', {
     slug: 'freelance-pricing-workshop',
     by: ['seller', 'usr_adaeze'],
@@ -432,7 +576,19 @@ export function eventFixtures(now: number) {
     buyerId = 'usr_fx_guest',
     name = 'Guest',
     ticketIds?: string[],
-  ): SeedSale => ({ eventId, ticketTypeId, quantity, agoDays, buyerId, name, ticketIds });
+    more: Pick<SeedSale, 'source' | 'contacts' | 'answers'> = {},
+  ): SeedSale => ({
+    eventId,
+    ticketTypeId,
+    quantity,
+    agoDays,
+    buyerId,
+    name,
+    ticketIds,
+    ...more,
+  });
+  const sources = ['Nexa', 'Instagram', 'WhatsApp', 'Nexa', 'X'];
+  const sizes = ['Small', 'Medium', 'Large'];
   const guests = 'Bola Yusuf Ada Ikenna Hauwa Dami Chioma Segun Zainab Uche'.split(' ');
   const sales: SeedSale[] = [
     sale('evt_fx_design_night', 'tt_design_regular', 2, 3, 'usr_chidi', 'Chidi Nwosu', [
@@ -440,8 +596,52 @@ export function eventFixtures(now: number) {
       'tkt_fx_chidi_2',
     ]),
     ...guests.map((g, i) =>
-      sale('evt_fx_design_night', 'tt_design_regular', (i % 4) + 1, 12 - i, `usr_fx_g${i}`, g),
+      sale(
+        'evt_fx_design_night',
+        'tt_design_regular',
+        (i % 4) + 1,
+        12 - i,
+        `usr_fx_g${i}`,
+        g,
+        undefined,
+        { source: sources[i % 5] },
+      ),
     ),
+    ...guests.map((g, i) => sale('evt_fx_summit', 'tt_summit', 2, 9 - (i % 6), `usr_fx_g${i}`, g)),
+    sale('evt_fx_live', 'tt_poster', 1, 4, 'usr_chidi', 'Chidi Nwosu', ['tkt_fx_chidi_live'], {
+      contacts: true,
+      answers: { q_poster_shirt: 'Large' },
+      source: 'Instagram',
+    }),
+    ...guests.map((g, i) =>
+      sale(
+        'evt_fx_live',
+        i < 7 ? 'tt_poster' : 'tt_poster_vip',
+        i % 3 === 0 ? 2 : 1,
+        6 - (i % 5),
+        `usr_fx_g${i}`,
+        g,
+        undefined,
+        { answers: { q_poster_shirt: sizes[i % 3]! }, source: sources[i % 5] },
+      ),
+    ),
+    sale('evt_fx_online_now', 'tt_ama', 1, 2, 'usr_chidi', 'Chidi Nwosu', ['tkt_fx_chidi_now']),
+    sale('evt_fx_yesterday', 'tt_thrift', 1, 5, 'usr_chidi', 'Chidi Nwosu', [
+      'tkt_fx_chidi_yesterday',
+    ]),
+    ...guests
+      .slice(0, 6)
+      .map((g, i) => sale('evt_fx_yesterday', 'tt_thrift', 2, 4, `usr_fx_g${i}`, g)),
+    sale('evt_fx_postponed', 'tt_film', 1, 6, 'usr_chidi', 'Chidi Nwosu', ['tkt_fx_chidi_film']),
+    sale('evt_fx_postponed', 'tt_film', 3, 6, 'usr_fx_g2', 'Ada'),
+    ...guests
+      .slice(0, 8)
+      .map((g, i) =>
+        sale('evt_fx_settled', 'tt_logo', 1, 18, `usr_fx_g${i}`, g, [`tkt_fx_logo_${i}`]),
+      ),
+    ...guests
+      .slice(0, 4)
+      .map((g, i) => sale('evt_fx_no_show', 'tt_karaoke', 1, 8, `usr_fx_g${i}`, g)),
     sale('evt_fx_design_night', 'tt_design_vip', 2, 5, 'usr_fx_g1', 'Yusuf'),
     sale('evt_fx_design_night', 'tt_design_table', 1, 4, 'usr_fx_g3', 'Ikenna'),
     sale('evt_fx_comedy', 'tt_comedy', 2, 6, 'usr_tunde', 'Tunde Bakare', [
@@ -498,5 +698,93 @@ export function eventFixtures(now: number) {
       state: 'approved',
     },
   ];
-  return { events, sales, promos, groups };
+  // Who got in. At the live event one ticket let two people in, on two phones without network.
+  const scans: SeedScan[] = [
+    ...guests.slice(0, 6).map((_, i) => ({
+      eventId: 'evt_fx_live',
+      nth: 1,
+      at: now - (55 - i * 6) * MINUTE,
+      device: i % 2 ? 'Tunde’s phone' : 'Front door',
+      ...(i === 2 ? { again: { at: now - 30 * MINUTE, device: 'Side door' } } : {}),
+    })),
+    {
+      eventId: 'evt_fx_yesterday',
+      ticketId: 'tkt_fx_chidi_yesterday',
+      at: now - 25.5 * HOUR,
+      device: 'Front door',
+    },
+    ...guests.slice(0, 7).map((_, i) => ({
+      eventId: 'evt_fx_yesterday',
+      at: now - (25 * HOUR - i * 4 * MINUTE),
+      device: 'Front door',
+    })),
+    { eventId: 'evt_fx_past', ticketId: 'tkt_fx_chidi_past', at: now - 25 * DAY, device: 'Door' },
+    ...guests.slice(0, 7).map((_, i) => ({
+      eventId: 'evt_fx_settled',
+      ticketId: `tkt_fx_logo_${i}`,
+      at: lagosAt(now, -12, 14) + i * 5 * MINUTE,
+      device: 'Front door',
+    })),
+  ];
+  const updates: UpdateRecord[] = [
+    {
+      id: 'upd_fx_design',
+      eventId: 'evt_fx_design_night',
+      kind: 'message',
+      title: 'Message from the organiser',
+      message:
+        'Portfolio reviews start at 7 pm. Put your three best pieces first, and bring a pen.',
+      at: now - 30 * HOUR,
+    },
+    {
+      id: 'upd_fx_live',
+      eventId: 'evt_fx_live',
+      kind: 'message',
+      title: 'Message from the organiser',
+      message: 'Parking is behind the bakery. Wear something you don’t mind getting ink on.',
+      at: now - 5 * HOUR,
+    },
+    {
+      id: 'upd_fx_film',
+      eventId: 'evt_fx_postponed',
+      kind: 'postponed',
+      title: 'The date is changing',
+      message:
+        'Rain is forecast all evening, so we’re choosing a new date.\n\nYour ticket stays valid and we’ll tell you the new date. You can also get your money back.',
+      at: now - 3 * DAY,
+    },
+  ];
+  const review = (i: number, rating: number, comment: string | null): ReviewRecord => ({
+    id: `erv_fx_${i}`,
+    eventId: 'evt_fx_settled',
+    ticketId: `tkt_fx_logo_${i}`,
+    userId: `usr_fx_g${i}`,
+    rating,
+    comment,
+    at: now - (10 - i) * DAY,
+  });
+  const reviews = [
+    review(0, 5, 'Left with a logo I’m proud of. Worth every naira.'),
+    review(1, 4, 'Great tips. The room was a bit small.'),
+    review(2, 5, null),
+  ];
+  const staff: StaffRecord[] = [
+    {
+      id: 'stf_fx_tunde',
+      eventId: 'evt_fx_live',
+      userId: 'usr_tunde',
+      phone: null,
+      addedAt: now - 2 * DAY,
+    },
+    {
+      id: 'stf_fx_phone',
+      eventId: 'evt_fx_live',
+      userId: null,
+      phone: '+2348061234567',
+      addedAt: now - DAY,
+    },
+  ];
+  /** Nexa let Adaeze skip the track record (never the identity, age, account or debt checks). */
+  const trusted = ['usr_adaeze'];
+  return { events, sales, promos, groups, scans, updates, reviews, staff, trusted };
 }

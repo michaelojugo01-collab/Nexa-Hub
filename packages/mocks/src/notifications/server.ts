@@ -659,6 +659,38 @@ export class MockNotificationServer {
         };
       case 'event_sold_out':
         return { title: product, body: e.detail ?? 'A ticket type is sold out.' };
+      case 'event_updated':
+        return { title: `News about ${product}`, body: e.detail ?? 'Tap to see what changed.' };
+      case 'event_postponed':
+        return { title: `${product} is moving`, body: e.detail ?? 'Your ticket stays valid.' };
+      case 'event_cancelled':
+        return {
+          title: `${product} is cancelled`,
+          body: e.detail ?? 'Tap to see what happens now.',
+        };
+      case 'ticket_refunded':
+        return {
+          title: `Your ${product} refund`,
+          body: e.detail ?? 'It’s on its way back to you.',
+        };
+      case 'event_join_ready':
+        return { title: `${product} starts soon`, body: e.detail ?? 'The link is in your ticket.' };
+      case 'event_early_payout':
+        return { title: `Early payout: ${product}`, body: e.detail ?? 'Tap to see it.' };
+      case 'event_check_in_summary':
+        return { title: `${product} is over`, body: e.detail ?? 'See who came.' };
+      case 'event_settled':
+        return { title: `${product} is settled`, body: e.detail ?? 'Tap to see the statement.' };
+      case 'event_staff':
+        return {
+          title: `Help at the door: ${product}`,
+          body: e.detail ?? 'You can check tickets.',
+        };
+      case 'event_scan_conflict':
+        return {
+          title: `Check the door: ${product}`,
+          body: e.detail ?? 'A ticket was used twice.',
+        };
       case 'airdrop_received':
         return {
           title: 'Nexa sent you money',
@@ -1296,6 +1328,56 @@ export class MockNotificationServer {
         target: { type: 'my_event', id: 'evt_fx_design_night' },
         productTitle: 'Lagos Design Night',
         detail: 'Chidi bought 2 tickets',
+      },
+      event_updated: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_1' },
+        productTitle: 'Lagos Design Night',
+        detail: 'The organiser sent a message to guests.',
+      },
+      event_postponed: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_film' },
+        productTitle: 'Sunset Film Club',
+        detail: 'It’s moving to a new date. Your ticket stays valid, or get your money back.',
+      },
+      event_cancelled: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_run' },
+        productTitle: 'Harmattan 5K Run',
+        detail: 'It was cancelled. All your money is on its way back.',
+      },
+      ticket_refunded: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_run' },
+        productTitle: 'Harmattan 5K Run',
+        detail: 'Your money is on its way back to the card you paid with.',
+      },
+      event_join_ready: {
+        target: { type: 'ticket', id: 'tkt_fx_chidi_now' },
+        productTitle: 'Exam Week: Ask Me Anything',
+        detail: 'The link is open in your ticket.',
+      },
+      event_early_payout: {
+        target: { type: 'my_event', id: 'evt_fx_design_night' },
+        productTitle: 'Lagos Design Night',
+        detail: 'You can have part of your ticket money before the event.',
+      },
+      event_check_in_summary: {
+        target: { type: 'my_event', id: 'evt_fx_settled' },
+        productTitle: 'Logo Clinic',
+        detail: '7 of 8 guests checked in. Thanks for hosting.',
+      },
+      event_settled: {
+        target: { type: 'my_event', id: 'evt_fx_settled' },
+        productTitle: 'Logo Clinic',
+        detail: 'The money is in your Earnings and goes out with your next weekly payout.',
+      },
+      event_staff: {
+        target: { type: 'event_door', id: 'evt_fx_live' },
+        productTitle: 'Poster Making Night',
+        detail: 'You can check tickets today. Download the guest list before you go.',
+      },
+      event_scan_conflict: {
+        target: { type: 'event_door', id: 'evt_fx_live' },
+        productTitle: 'Poster Making Night',
+        detail: 'One ticket may have let two people in. Tap to see it.',
       },
       event_sold_out: {
         target: { type: 'my_event', id: 'evt_fx_design_night' },

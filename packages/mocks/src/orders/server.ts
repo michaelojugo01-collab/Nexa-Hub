@@ -1569,17 +1569,26 @@ export class MockOrderServer {
       /** R1: tips have no item; the store (and a display title) for every type. */
       storeSlug: this.storeOfOrder(o),
       storeName: this.storeNameOfOrder(o),
-      title: o.item?.title ?? `Tip for ${this.storeNameOfOrder(o)}`,
+      title: o.item?.title ?? o.ticket?.eventTitle ?? `Tip for ${this.storeNameOfOrder(o)}`,
       /** The item to show for any type (a tip shows as one line with the store). */
-      displayItem: o.item ?? {
-        productId: '',
-        slug: 'tip',
-        title: `Tip for ${this.storeNameOfOrder(o)}`,
-        typeName: 'Tip',
-        imageUrl: o.tip?.storeAvatarUrl ?? null,
-        contentMode: 'DOWNLOAD_LIMITED' as const,
-        store: { slug: this.storeOfOrder(o), name: this.storeNameOfOrder(o) },
-      },
+      displayItem: o.item ??
+        (o.ticket && {
+          productId: '',
+          slug: o.ticket.eventSlug,
+          title: o.ticket.eventTitle,
+          typeName: 'Event tickets',
+          imageUrl: o.ticket.coverUrl,
+          contentMode: 'DOWNLOAD_LIMITED' as const,
+          store: { slug: this.storeOfOrder(o), name: o.ticket.organiserName },
+        }) ?? {
+          productId: '',
+          slug: 'tip',
+          title: `Tip for ${this.storeNameOfOrder(o)}`,
+          typeName: 'Tip',
+          imageUrl: o.tip?.storeAvatarUrl ?? null,
+          contentMode: 'DOWNLOAD_LIMITED' as const,
+          store: { slug: this.storeOfOrder(o), name: this.storeNameOfOrder(o) },
+        },
       /** R1: every entitlement the order granted (a bundle: one per item it added). */
       entitlementIds: o.entitlementId
         ? [o.entitlementId]

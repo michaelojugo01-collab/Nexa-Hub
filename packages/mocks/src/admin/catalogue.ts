@@ -8,6 +8,7 @@ import type { AdminPermission, AdminRole, AdminSection, KillSwitchKey } from '@n
  */
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   support: [
+    'events.view',
     'campaigns.view',
     'earners.view',
     'leaderboards.view',
@@ -40,6 +41,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'badges.view',
   ],
   moderator: [
+    'events.view',
+    'events.review',
+    'events.create',
     'campaigns.view',
     'campaigns.review',
     'campaigns.verify',
@@ -81,6 +85,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'badges.decide',
   ],
   finance: [
+    'events.view',
+    'events.money',
     'campaigns.view',
     'campaigns.verify',
     'campaigns.money',
@@ -122,6 +128,11 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'badges.view',
   ],
   super_admin: [
+    'events.view',
+    'events.review',
+    'events.create',
+    'events.money',
+    'events.reserve',
     'campaigns.view',
     'campaigns.review',
     'campaigns.verify',
@@ -225,6 +236,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'airdrops',
     'imports',
     'campaigns',
+    'events',
     'students',
     'referrals',
     'flags',
@@ -245,6 +257,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'badges',
     'featured',
     'campaigns',
+    'events',
     'discovery',
     'referrals',
     'flags',
@@ -266,6 +279,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'ledger',
     'adjustments',
     'campaigns',
+    'events',
     'referrals',
     'ambassadors',
     'flags',
@@ -292,6 +306,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'adjustments',
     'featured',
     'campaigns',
+    'events',
     'discovery',
     'referrals',
     'ambassadors',
@@ -473,7 +488,7 @@ export const FLAG_CATALOGUE: {
     key: 'events',
     name: 'Events and tickets',
     description:
-      'Events, tickets and reservations. Part A only: no check-in, refunds or payouts of ticket money yet. Keep off.',
+      'Events, tickets, check-in, refunds and settlement. Keep off until the money and legal reviews are done.',
     module: 'R15',
   },
   {
@@ -486,7 +501,7 @@ export const FLAG_CATALOGUE: {
     key: 'eventEarlyPayouts',
     name: 'Early event payouts',
     description:
-      'Part of the ticket money before the event, for trusted organisers (not built yet).',
+      'Part of the ticket money before the event, for trusted organisers. Needs Events and a reserve.',
     module: 'R15',
   },
   {

@@ -209,8 +209,13 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         title: 'How ticket money works',
         paragraphs: [
           'Buyers pay the price they see. Nexa’s fee, 5% + ₦10 per order, comes from your side. Free tickets have no fee.',
-          'We keep the money safe until the event is over, so people can be refunded if it’s cancelled. Then it goes to your Earnings.',
+          `We keep the money safe until ${r.holdHours} hours after the event, so people can be refunded if something goes wrong. Then it goes to your Earnings.`,
           'If you cancel, everyone gets all their money back.',
+          ...(flagOn('eventEarlyPayouts')
+            ? [
+                `Organisers with a track record can have up to ${r.earlyPercent}% before the event. If it’s cancelled, that money comes back from their other earnings.`,
+              ]
+            : []),
         ],
       },
       {
@@ -219,10 +224,21 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         paragraphs: [
           'Each event has one policy, and buyers see it before they pay: no refunds, refunds until 7 days before, or refunds until 24 hours before.',
           'Whatever the policy, a cancelled event is always refunded in full.',
+          `If the date or the place changes, you can have your money back for ${r.changeRefundDays} days.`,
           'It can’t be made stricter after tickets are sold.',
         ],
       },
     );
+    out.push({
+      id: 'event_offline_check_in',
+      title: 'Checking in guests offline',
+      paragraphs: [
+        'Download the guest list while you have network. It stays locked on your phone, and the phone can then tell a real ticket from a fake one without internet.',
+        'Your scans are sent when the network is back. If two phones let the same ticket in, the first one counts and you get an alert.',
+        'Download it again close to the start: tickets can be sent to someone else or refunded until then.',
+        `The list is deleted from the phone ${r.packHoursAfter} hours after the event. Only you and the helpers you choose can open it.`,
+      ],
+    });
     if (flagOn('eventTransfers'))
       out.push({
         id: 'ticket_transfers',

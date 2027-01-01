@@ -1,104 +1,44 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  createApiClient,
-  type ApiClient,
-  type EventInput,
-  type HostedEvent,
-  type TicketReservation,
-} from '@nexa/api-contract';
+import { type ApiClient, type EventInput, type TicketReservation } from '@nexa/api-contract';
 
-import { createMockBackend } from '../backend';
-import { ORGANISER_DOCUMENTS, TICKET_DOCUMENTS } from '../compliance/legal-documents';
 import { eventPublicKey, readTicketToken } from '../events/tokens';
 import { discountOf, priceLines, rangeOf, ticketFeeKobo, lagosAt } from '../events/rules';
-import { MOCK_OTP_CODE } from '../fixtures';
+import {
+  ADAEZE,
+  ALL,
+  AMAKA,
+  CHIDI,
+  DAY,
+  DAYO,
+  HOUR,
+  KEMI,
+  MINUTE,
+  N,
+  NGOZI,
+  ORGANISER,
+  TEMI,
+  TERMS,
+  TUNDE,
+  buy,
+  code,
+  draft,
+  filled,
+  key,
+  pay,
+  pick,
+  reserve,
+  setup,
+  tier,
+  typeOf,
+  type T,
+} from './r15-kit';
 
 /**
  * R15 Part A in the mock server (the owner reviews these rules): prices and discounts, places that
  * can't be oversold, tickets only from verified payments, QR codes that can't be forged or reused,
  * and the join link that never leaks. Every answer is also checked against the contract.
  */
-const ADAEZE = '+2348031234567';
-const KEMI = '+2348098880000';
-const AMAKA = '+2348077770000';
-const CHIDI = '+2348055550000';
-const NGOZI = '+2348044440000';
-const TUNDE = '+2348066660000';
-const TEMI = '+2348081110000';
-const DAYO = '+2348099990000';
-const N = (naira: number) => ({ amountKobo: naira * 100, currency: 'NGN' as const });
-const DAY = 86_400_000;
-const HOUR = 3_600_000;
-const MINUTE = 60_000;
-const code = (c: string) => expect.objectContaining({ code: c });
-let keys = 0;
-const key = () => `test-key-${String(++keys).padStart(12, '0')}`;
-const accept = (ids: string[]) => ids.map((documentId) => ({ documentId, version: 1 })) as never;
-const TERMS = accept(TICKET_DOCUMENTS);
-const ORGANISER = accept(ORGANISER_DOCUMENTS);
-
-const ALL = ['events', 'eventTransfers'];
-function setup(on = ALL) {
-  const flags = new Set(on);
-  const backend = createMockBackend({
-    flagOn: (f) => flags.has(f),
-    orders: { transferConfirmMs: () => 60_000 },
-  });
-  const fetch = backend.fetch({ delayMs: 0 });
-  const anon = createApiClient({ baseUrl: 'https://t', fetch });
-  async function as(phone: string) {
-    const { challengeId } = await anon.requestOtp({ phone, channel: 'sms' });
-    const s = await anon.verifyOtp({ challengeId, code: MOCK_OTP_CODE, deviceId: phone });
-    return createApiClient({
-      baseUrl: 'https://t',
-      fetch,
-      auth: { getAccessToken: () => s.accessToken, refresh: async () => null, onSessionEnded() {} },
-    });
-  }
-  const later = (ms: number) => backend.earnings.advanceDays(ms / DAY);
-  const told = async (event: string, userId: string) =>
-    (await backend.notifications.deliveryLog()).filter(
-      (l) => l.event === event && l.userId === userId && l.channel === 'in_app',
-    );
-  return { ...backend, flags, anon, as, later, told };
-}
-type T = ReturnType<typeof setup>;
-
-const pick = (ticketTypeId: string, quantity: number) => ({ items: [{ ticketTypeId, quantity }] });
-async function reserve(
-  api: ApiClient,
-  event: string,
-  items: { ticketTypeId: string; quantity: number }[],
-  promoCode: string | null = null,
-) {
-  const quote = await api.quoteTickets(event, { items, promoCode });
-  return api.reserveTickets(event, { items, promoCode, expectedTotal: quote.total }, key());
-}
-const filled = (r: TicketReservation) => ({
-  attendees: r.seats.map((s, i) => ({ seatId: s.id, name: `Guest ${i + 1}` })),
-  answers: r.questions
-    .filter((q) => q.required)
-    .map((q) => ({ questionId: q.id, answer: q.options[0] ?? 'Yes' })),
-  shareContacts: false,
-  confirmAge: true,
-  acceptances: TERMS,
-  appVersion: '1.0.0',
-});
-async function pay(t: T, api: ApiClient, orderId: string, how = 'card_success' as const) {
-  const start = await api.payOrder(orderId, 'card', key());
-  await t.orders.simulateCheckout(start.paymentId, how as never);
-  return start.paymentId;
-}
-async function buy(t: T, api: ApiClient, event: string, type: string, quantity = 1) {
-  const r = await reserve(api, event, [{ ticketTypeId: type, quantity }]);
-  const done = await api.checkoutTickets(r.id, filled(r), key());
-  if (!done.order) return done.ticketIds;
-  await pay(t, api, done.order.id);
-  return (await api.getOrder(done.order.id)).ticket!.ticketIds;
-}
-const typeOf = (e: HostedEvent, id: string) => e.ticketTypes.find((x) => x.id === id)!;
-
 describe('prices', () => {
   const type = (over = {}) => ({
     id: 'a',
@@ -210,11 +150,13 @@ describe('finding events', () => {
       'evt_fx_comedy',
       'evt_fx_design_night',
       'evt_fx_meetup',
+      'evt_fx_online_now',
+      'evt_fx_summit',
       'evt_fx_workshop',
     ]);
     const ids = async (q: Parameters<ApiClient['listEvents']>[0]) =>
       (await t.anon.listEvents(q)).data.map((e) => e.id);
-    expect(await ids({ kind: 'online' })).toEqual(['evt_fx_workshop']);
+    expect(await ids({ kind: 'online' })).toEqual(['evt_fx_online_now', 'evt_fx_workshop']);
     expect(await ids({ state: 'fct' })).toEqual(['evt_fx_meetup']);
     expect(await ids({ q: 'design' })).toEqual(['evt_fx_design_night']);
     expect(await ids({ store: 'kemithreads' })).toContain('evt_fx_afterdark');
@@ -717,63 +659,6 @@ describe('transfers', () => {
     expect(await t.told('event_reminder', 'usr_chidi')).toHaveLength(2);
   });
 });
-
-const tier = (name: string, price: number, quantity: number, over = {}) => ({
-  id: null,
-  name,
-  description: null,
-  perks: [],
-  price: price ? N(price) : null,
-  quantity,
-  seatsPerTicket: 1,
-  perOrderLimit: 10,
-  salesStartAt: null,
-  salesEndAt: null,
-  earlyBird: null,
-  ...over,
-});
-async function draft(api: ApiClient, organiserId: string, over: Partial<EventInput> = {}) {
-  const e = await api.createEvent({
-    kind: 'in_person',
-    organiserKind: 'seller',
-    organiserId,
-    acceptances: ORGANISER,
-    appVersion: '1.0.0',
-  });
-  const start = Date.now() + 10 * DAY;
-  const input: EventInput = {
-    title: 'Open Studio Evening',
-    categorySlug: 'arts',
-    description: 'Come and see how the prints are made, and try one yourself.',
-    lineup: [],
-    startsAt: new Date(start).toISOString(),
-    endsAt: new Date(start + 3 * HOUR).toISOString(),
-    doorsAt: null,
-    venue: {
-      name: 'The Studio',
-      address: '1 Allen Avenue',
-      landmark: null,
-      city: 'Ikeja',
-      stateSlug: 'lagos',
-    },
-    online: null,
-    capacity: 50,
-    ticketTypes: [tier('Entry', 2_000, 50)],
-    refundPolicy: 'until_7_days',
-    transfersAllowed: true,
-    attendeeNamesRequired: false,
-    questions: [],
-    minimumAge: null,
-    ...over,
-  };
-  const saved = await api.updateEvent(e.id, { expectedVersion: e.version, input });
-  const { event } = await api.addEventImage(saved.id, {
-    kind: 'cover',
-    contentType: 'image/jpeg',
-    sizeBytes: 1_000,
-  });
-  return event;
-}
 
 describe('organising', () => {
   let t: T;

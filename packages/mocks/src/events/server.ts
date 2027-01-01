@@ -1,4 +1,5 @@
 import type {
+  AdminActor,
   CampusGroup,
   CampusGroupPage,
   CampusRef,
@@ -83,11 +84,20 @@ import {
   type PricedLine,
   type TicketTypeRecord,
 } from './rules';
+import {
+  EventPartB,
+  type EarlyPayoutRecord,
+  type ReviewRecord,
+  type ScanRecord,
+  type StaffRecord,
+  type TrustRecord,
+  type UpdateRecord,
+} from './part-b';
 import { signTicket } from './tokens';
 
 /**
- * R15 Part A (all PROPOSED): events from draft to ended, tickets, reservations, promo codes and
- * transfers. Diagrams and rules: docs/r15-spec.md.
+ * R15 (all PROPOSED): events from draft to ended, tickets, reservations, promo codes and transfers.
+ * What happens after that is in `part-b.ts`. Diagrams and rules: docs/r15-spec.md.
  *
  * Rules kept here and nowhere else:
  * - a place is taken the moment it is reserved. Counting what is left and writing the reservation
@@ -119,6 +129,22 @@ export type EventRecord = {
   heldBack: Record<string, number>;
   /** Ticket types whose "sold out" message was sent. */
   soldOutTold: string[];
+  // ── Part B (optional, so events saved before it still load) ──
+  /** E13: a new title or place waiting for Nexa. */
+  pendingChange?: { title: string | null; venue: EventInput['venue']; at: number } | null;
+  postponedAt?: number | null;
+  /** E7, E8: everyone may have their money back until then, whatever the policy. */
+  refundWindow?: { until: number; why: 'date' | 'venue' } | null;
+  cancelledAt?: number;
+  cancelledBy?: 'organiser' | 'nexa' | 'server';
+  joinTold?: boolean;
+  earlyTold?: boolean;
+  summaryTold?: boolean;
+  /** E4: Nexa looked at a paid event with no check-ins. */
+  settleApproved?: boolean;
+  /** Nexa's own events: who made it (somebody else approves it). */
+  createdBy?: AdminActor;
+  views?: number;
 };
 type SeatRecord = { id: string; ticketTypeId: string; typeName: string; label: string | null };
 export type ReservationRecord = {
@@ -141,6 +167,18 @@ export type ReservationRecord = {
   /** "Try again" took the places back: the sweep leaves them alone until the payment starts. */
   graceUntil: number;
   attribution?: unknown;
+  // ── Part B ──
+  /** The money went back (or the free places did): the places count as free again. */
+  refundedAt?: number;
+  /** The order its money is recorded under in Earnings (fixtures have no F6 order). */
+  paidRef?: string | null;
+  /** An open report or bank dispute (F8): it freezes the event's settlement. */
+  openCase?: { id: string; kind: 'request' | 'chargeback' } | null;
+  /** The event was cancelled while the bank had the payment: refund if the bank gives it back. */
+  refundDue?: boolean;
+  /** When a problem was decided against the organiser (E1). */
+  upheldAt?: number;
+  sourceLabel?: string;
 };
 export type TicketRecord = {
   id: string;
@@ -197,6 +235,14 @@ type Db = {
   transfers: Record<string, TransferRecord>;
   promos: Record<string, PromoRecord>;
   groups: Record<string, CampusGroupRecord>;
+  updates: Record<string, UpdateRecord>;
+  staff: Record<string, StaffRecord>;
+  scans: Record<string, ScanRecord>;
+  reviews: Record<string, ReviewRecord>;
+  earlyPayouts: Record<string, EarlyPayoutRecord>;
+  /** By user id. Absent = by the criteria. */
+  trust: Record<string, TrustRecord>;
+  reserveVersion: number;
   seeded: boolean;
   seq: number;
 };
@@ -214,6 +260,8 @@ type Options = {
   prohibitedCategory: (slug: string) => string | null;
   screeningHits: (text: string) => string[];
   suspended: (userId: string) => boolean;
+  /** F8: the event was cancelled and refunded, so this open request is answered. */
+  closeCase: (disputeId: string) => Promise<void>;
 };
 type Body = Record<string, unknown>;
 
@@ -245,6 +293,8 @@ const dateOf = (v: unknown) => {
 const listOf = (v: unknown, max: number) =>
   (Array.isArray(v) ? v : []).slice(0, max) as Record<string, unknown>[];
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const CANCEL_NOTE =
+  'The road around Ikoyi is closed for repairs that morning, so we can’t run safely. Sorry!';
 const CODE_LETTERS = 'ACDEFGHJKLMNPQRTUVWXY34679';
 const randomCode = (n: number) =>
   Array.from(
@@ -253,11 +303,13 @@ const randomCode = (n: number) =>
   ).join('');
 
 export class MockEventServer {
-  private db: Db = this.fresh();
+  /** Part B: refunds, moving and cancelling, the door, early payouts, settlement, reviews. */
+  readonly partB: EventPartB = new EventPartB(this);
+  db: Db = this.fresh();
   private loaded: Promise<void> | null = null;
-  private notify: (e: PublishedEvent) => Promise<void> = async () => undefined;
+  notify: (e: PublishedEvent) => Promise<void> = async () => undefined;
 
-  constructor(private readonly options: Options) {
+  constructor(readonly options: Options) {
     options.auth.onReset(async () => {
       this.db = this.fresh();
       this.loaded = Promise.resolve();
@@ -284,6 +336,13 @@ export class MockEventServer {
       transfers: {},
       promos: {},
       groups: {},
+      updates: {},
+      staff: {},
+      scans: {},
+      reviews: {},
+      earlyPayouts: {},
+      trust: {},
+      reserveVersion: 1,
       seeded: false,
       seq: 1,
     };
@@ -300,7 +359,7 @@ export class MockEventServer {
   now() {
     return this.options.earnings.now();
   }
-  private ensureLoaded() {
+  ensureLoaded() {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
@@ -311,10 +370,10 @@ export class MockEventServer {
       });
     return this.loaded;
   }
-  private async persist() {
+  async persist() {
     await this.options.persistence.save(JSON.stringify(this.db)).catch(() => undefined);
   }
-  private id(prefix: string) {
+  id(prefix: string) {
     return `${prefix}_${(this.db.seq++).toString(36).padStart(4, '0')}${randomCode(6).toLowerCase()}`;
   }
 
@@ -331,7 +390,8 @@ export class MockEventServer {
   private async seedOnce() {
     const db = this.db;
     const now = this.now();
-    const { events, sales, promos, groups } = eventFixtures(now);
+    const { events, sales, promos, groups, scans, updates, reviews, staff, trusted } =
+      eventFixtures(now);
     for (const e of events) db.events[e.id] = e;
     for (const p of promos) db.promos[p.id] = p;
     for (const g of groups) db.groups[g.id] = g;
@@ -378,14 +438,53 @@ export class MockEventServer {
           buyerId: s.buyerId,
           at,
         });
+      r.paidRef = totalKobo > 0 ? `ord_fx_evt_${i}` : null;
+      r.sourceLabel = s.source;
+      r.shareContacts = s.contacts ?? false;
+      r.answers = s.answers ?? {};
     });
-    const run = db.tickets.tkt_fx_chidi_run;
-    if (run) run.state = 'cancelled';
-    const past = db.tickets.tkt_fx_chidi_past;
-    if (past) {
-      past.state = 'checked_in';
-      past.checkedInAt = now - 25 * DAY;
+    for (const s of scans) {
+      const t = s.ticketId
+        ? db.tickets[s.ticketId]
+        : Object.values(db.tickets).filter((x) => x.eventId === s.eventId && x.state === 'active')[
+            s.nth ?? 0
+          ];
+      if (!t) continue;
+      t.state = 'checked_in';
+      t.checkedInAt = s.at;
+      const scan = {
+        eventId: t.eventId,
+        ticketId: t.id,
+        method: 'qr' as const,
+        staffId: db.events[t.eventId]!.organiserId,
+        letIn: true,
+      };
+      db.scans[`scn_fx_${t.id}`] = {
+        ...scan,
+        id: `scn_fx_${t.id}`,
+        outcome: 'valid',
+        at: s.at,
+        deviceId: `fx_${s.device}`,
+        deviceName: s.device,
+        conflict: false,
+        note: null,
+      };
+      if (s.again)
+        db.scans[`scn_fx_${t.id}_2`] = {
+          ...scan,
+          id: `scn_fx_${t.id}_2`,
+          outcome: 'already_used',
+          at: s.again.at,
+          deviceId: `fx_${s.again.device}`,
+          deviceName: s.again.device,
+          conflict: true,
+          note: 'it was already used',
+        };
     }
+    for (const u of updates) db.updates[u.id] = u;
+    for (const r of reviews) db.reviews[r.id] = r;
+    for (const s of staff) db.staff[s.id] = s;
+    for (const id of trusted) db.trust[id] = { mode: 'granted', version: 2 };
     const sent = db.tickets.tkt_fx_tunde_2;
     if (sent) {
       sent.state = 'transfer_pending';
@@ -406,21 +505,47 @@ export class MockEventServer {
     }
     db.seeded = true;
     await this.options.earnings.recordTicketSales(paid);
+    await this.options.earnings.setEventReserve(RULES.reserveKobo, now - 60 * DAY);
+    // What already happened goes through the same steps as anything new (settled events, the
+    // cancelled one and its refunds), but nobody is told about it again.
+    const { notify } = this;
+    this.notify = async () => {};
+    const run = db.events.evt_fx_cancelled;
+    if (run) {
+      run.state = 'published';
+      await this.partB.cancelEvent(run, CANCEL_NOTE, 'organiser');
+    }
+    await this.partB.tick(now);
+    await this.remind(now);
+    this.notify = notify;
+    const big = db.events.evt_fx_summit!;
+    const room = this.options.flagOn('eventEarlyPayouts') ? await this.partB.earlyRoom(big) : null;
+    if (room?.kobo)
+      db.earlyPayouts.epo_fx_1 = {
+        id: 'epo_fx_1',
+        eventId: big.id,
+        organiserId: big.organiserId,
+        amountKobo: room.kobo,
+        state: 'waiting',
+        approvals: [],
+        requestedAt: now - 5 * HOUR,
+        version: 1,
+      };
     await this.persist();
   }
 
   // ── Places (everything here is synchronous on purpose) ────────────────────
 
-  private typeOf(e: EventRecord, id: string) {
+  typeOf(e: EventRecord, id: string) {
     return e.input.ticketTypes.find((t) => t.id === id) as TicketTypeRecord | undefined;
   }
   private holds(eventId: string) {
     return Object.values(this.db.reservations).filter(
-      (r) => r.eventId === eventId && HOLDING.includes(r.state),
+      (r) => r.eventId === eventId && HOLDING.includes(r.state) && !r.refundedAt,
     );
   }
   /** Tickets of this type held or sold, and how many of them at the early price. */
-  private counts(e: EventRecord, typeId: string) {
+  counts(e: EventRecord, typeId: string) {
     let taken = e.heldBack[typeId] ?? 0;
     let early = 0;
     let sold = taken;
@@ -456,7 +581,7 @@ export class MockEventServer {
     return left <= Math.max(5, Math.floor((t.quantity ?? 0) / 10)) ? 'few_left' : 'on_sale';
   }
   /** published ↔ sold_out. Call after places change. */
-  private settlePlaces(e: EventRecord) {
+  settlePlaces(e: EventRecord) {
     if (!['published', 'sold_out'].includes(e.state)) return;
     const full = e.input.ticketTypes.every((t) => this.left(e, t as TicketTypeRecord) === 0);
     e.state = full ? 'sold_out' : 'published';
@@ -622,10 +747,18 @@ export class MockEventServer {
 
   // ── The clock ─────────────────────────────────────────────────────────────
 
+  private ticking: Promise<void> | null = null;
+  /** One at a time: a second call while it runs waits for the same one. */
   async tick() {
     if (!this.on()) return;
     await this.ensureLoaded();
     await this.seed();
+    this.ticking ??= this.tickOnce().finally(() => {
+      this.ticking = null;
+    });
+    await this.ticking;
+  }
+  private async tickOnce() {
     const now = this.now();
     let changed = false;
     for (const r of Object.values(this.db.reservations)) {
@@ -664,6 +797,7 @@ export class MockEventServer {
       );
     }
     if (await this.remind(now)) changed = true;
+    if (await this.partB.tick(now)) changed = true;
     if (changed) await this.persist();
   }
   /** 24 hours and 2 hours before, once per person and event. */
@@ -699,14 +833,14 @@ export class MockEventServer {
 
   // ── People ────────────────────────────────────────────────────────────────
 
-  private async user(authorization: string | undefined) {
+  async user(authorization: string | undefined) {
     if (!this.on()) return { error: off() };
     await this.tick();
     const { user, error } = await this.options.auth.resolveUser(authorization);
     return error ? { error } : { user };
   }
   /** Signed in or not (public pages). */
-  private async viewer(authorization: string | undefined) {
+  async viewer(authorization: string | undefined) {
     if (!this.on()) return { error: off() };
     await this.tick();
     if (!authorization) return { user: null };
@@ -757,13 +891,13 @@ export class MockEventServer {
       !this.options.suspended(e.organiserId)
     );
   }
-  private publicEvent(idOrSlug: string) {
+  publicEvent(idOrSlug: string) {
     const e =
       this.db.events[idOrSlug] ?? Object.values(this.db.events).find((x) => x.slug === idOrSlug);
     return e && this.isPublic(e) ? e : null;
   }
 
-  private async organiserOf(
+  async organiserOf(
     e: Pick<EventRecord, 'organiserKind' | 'organiserId' | 'groupId'>,
   ): Promise<EventOrganiser> {
     const past = Object.values(this.db.events).filter(
@@ -778,6 +912,7 @@ export class MockEventServer {
       avatarUrl: null,
       verified: true,
       eventsLine: past ? plural(past, 'past event') : null,
+      ratingLabel: this.partB.ratingLabel(e),
     };
     if (e.organiserKind === 'nexa') return { ...base, name: site.name, badges: ['By Nexa'] };
     if (e.organiserKind === 'brand') {
@@ -888,7 +1023,7 @@ export class MockEventServer {
       campus: this.campusOf(e),
     };
   }
-  private coverOf(e: EventRecord) {
+  coverOf(e: EventRecord) {
     return e.images.find((i) => i.kind === 'cover')?.url ?? null;
   }
   private ticketTypeView(e: EventRecord, t: TicketTypeRecord, userId: string | null) {
@@ -980,13 +1115,13 @@ export class MockEventServer {
       ].join('\r\n'),
     };
   }
-  private cutoffOf(e: EventRecord) {
+  cutoffOf(e: EventRecord) {
     const start = Date.parse(e.input.startsAt!);
     return e.kind === 'online'
       ? start - RULES.joinMinutes * MINUTE
       : Date.parse(e.input.doorsAt ?? e.input.startsAt!) - RULES.transferCutoffMinutes * MINUTE;
   }
-  private joinNote(e: EventRecord) {
+  joinNote(e: EventRecord) {
     return `The link opens in your ticket at ${timeLabel(Date.parse(e.input.startsAt!) - RULES.joinMinutes * MINUTE)}, ${RULES.joinMinutes} minutes before the start.`;
   }
   private ageNote(e: EventRecord) {
@@ -994,7 +1129,7 @@ export class MockEventServer {
       ? `For people who are ${e.input.minimumAge} or older. Bring an ID: it’s checked at the door.`
       : null;
   }
-  private questionsOf(e: EventRecord): EventQuestion[] {
+  questionsOf(e: EventRecord): EventQuestion[] {
     return e.input.questions.map((q, i) => ({ ...q, id: q.id ?? `q_${i + 1}` }));
   }
   private async detail(e: EventRecord, userId: string | null): Promise<HostedEvent> {
@@ -1051,7 +1186,13 @@ export class MockEventServer {
                 title: 'This event is being moved',
                 message: 'Tickets stay valid. The new date will show here.',
               }
-            : null,
+            : e.refundWindow?.why === 'date' && SELLING_STATES.includes(e.state)
+              ? {
+                  tone: 'info',
+                  title: 'New date',
+                  message: `It’s now on ${momentLabel(Date.parse(input.startsAt!))}. Tickets bought before still work.`,
+                }
+              : null,
       myTickets: userId
         ? Object.values(this.db.tickets).filter(
             (t) => t.eventId === e.id && t.holderId === userId && t.state === 'active',
@@ -1228,7 +1369,9 @@ export class MockEventServer {
     const { user, error } = await this.viewer(authorization);
     if (error) return error;
     const e = this.publicEvent(id);
-    return e ? ok(await this.detail(e, user?.id ?? null)) : noEvent();
+    if (!e) return noEvent();
+    if (user?.id !== e.organiserId) e.views = (e.views ?? 0) + 1;
+    return ok(await this.detail(e, user?.id ?? null));
   }
 
   // ── Buying ────────────────────────────────────────────────────────────────
@@ -1515,14 +1658,16 @@ export class MockEventServer {
     const r = this.db.reservations[reservationId];
     const e = r && this.db.events[r.eventId];
     if (!r || !e || r.orderId !== orderId || r.state === 'used') return;
-    if (r.state !== 'paying') {
-      // Can't happen while payments in flight keep their places; never oversell if it does.
-      logger.warn(`[events] paid after the places were let go: ${orderId} (refund due)`);
-      return;
-    }
+    // Too late: the places were let go (can't happen while payments in flight keep theirs), or
+    // the event was cancelled meanwhile. The money is recorded and goes straight back.
+    const late = r.state !== 'paying';
+    const gone = late || e.state === 'cancelled';
+    if (late) logger.warn(`[events] paid after the places were let go: ${orderId} (refunded)`);
     r.state = 'used';
+    r.paidRef = orderId;
+    if (late) r.refundedAt = this.now();
     const buyer = await this.options.auth.findUserById(r.userId);
-    const tickets = this.makeTickets(r, buyer?.displayName || 'Guest', this.now());
+    const tickets = late ? [] : this.makeTickets(r, buyer?.displayName || 'Guest', this.now());
     await this.persist();
     await this.options.earnings.recordTicketSales([
       {
@@ -1535,6 +1680,12 @@ export class MockEventServer {
         buyerId: r.userId,
       },
     ]);
+    if (gone) {
+      r.refundedAt = undefined;
+      await this.partB.refundLate(r);
+      await this.options.earnings.closeEvent(e.id, e.organiserId, e.input.title);
+      return;
+    }
     await this.confirm(r, tickets);
   }
   private makeTickets(r: ReservationRecord, buyerName: string, at: number, ids?: string[]) {
@@ -1654,7 +1805,7 @@ export class MockEventServer {
       return no('TRANSFER_CUTOFF_PASSED', 'It’s too close to the start to send this ticket.');
     return null;
   }
-  private async ticketView(t: TicketRecord): Promise<EventTicket> {
+  async ticketView(t: TicketRecord): Promise<EventTicket> {
     const e = this.db.events[t.eventId]!;
     const start = Date.parse(e.input.startsAt!);
     const policy = e.input.refundPolicy!;
@@ -1676,7 +1827,7 @@ export class MockEventServer {
         'The code stopped working when you sent it. You get a new one if it comes back.',
       transferred_out: 'Someone else has this ticket now.',
       checked_in: t.checkedInAt ? `Used on ${momentLabel(t.checkedInAt)}.` : 'Used.',
-      refunded: 'Your money was sent back.',
+      refunded: 'Your money is on its way back.',
       cancelled: 'The event was cancelled. If you paid, you get all your money back.',
       revoked: 'This ticket was stopped. Contact us if you think that’s wrong.',
     };
@@ -1698,7 +1849,12 @@ export class MockEventServer {
       venue: this.venueView(e),
       join:
         e.kind === 'online'
-          ? { opensAt: iso(start - RULES.joinMinutes * MINUTE), label: this.joinNote(e) }
+          ? {
+              opensAt: iso(start - RULES.joinMinutes * MINUTE),
+              label: this.partB.joinOpen(e)
+                ? 'It’s open now. The link is only for you.'
+                : this.joinNote(e),
+            }
           : null,
       checkIdNote: this.ageNote(e),
       refundPolicy: { key: policy, ...REFUND_POLICIES[policy] },
@@ -1707,9 +1863,10 @@ export class MockEventServer {
       checkedInAt: t.checkedInAt ? iso(t.checkedInAt) : null,
       keepUntil: iso(Date.parse(e.input.endsAt!) + RULES.keepTicketHours * HOUR),
       calendar: this.calendarOf(e),
+      ...(await this.partB.ticketExtras(t)),
     };
   }
-  private async myTicket(authorization: string | undefined, id: string) {
+  async myTicket(authorization: string | undefined, id: string) {
     const { user, error } = await this.user(authorization);
     if (error) return { error };
     const t = this.db.tickets[id];
@@ -1739,7 +1896,7 @@ export class MockEventServer {
       detail,
     });
   }
-  private async nameOf(userId: string) {
+  async nameOf(userId: string) {
     const u = await this.options.auth.findUserById(userId);
     return u?.displayName || u?.username || 'Someone';
   }
@@ -1789,6 +1946,24 @@ export class MockEventServer {
       can: { accept: !sent && pending, cancel: pending },
     };
   }
+  /** A username or a phone number. Never says whether a number has an account (E10). */
+  async personFrom(
+    body: Body,
+  ): Promise<{ no: MockResult<never> } | { userId: string | null; phone: string | null }> {
+    const username = text(body.username, 40).replace(/^@/, '').toLowerCase();
+    const digits = text(body.phone, 30).replace(/[\s()-]/g, '');
+    if (!!username === !!digits) return { no: bad('Enter a username or a phone number.') };
+    if (username) {
+      const to = await this.options.auth.findUserByUsername(username);
+      return to
+        ? { userId: to.id, phone: null }
+        : { no: bad('We couldn’t find that username. Check the spelling.') };
+    }
+    const m = /^(?:\+?234|0)([789][01]\d{8})$/.exec(digits);
+    return m
+      ? { userId: null, phone: `+234${m[1]}` }
+      : { no: bad('Enter a Nigerian phone number, like 0803 123 4567.') };
+  }
   async startTransfer(
     authorization: string | undefined,
     id: string,
@@ -1797,20 +1972,9 @@ export class MockEventServer {
     const { user, t, error } = await this.myTicket(authorization, id);
     if (error) return error;
     if (!this.transfersOn()) return featureOff('Ticket transfers aren’t available yet.');
-    const username = text(body.username, 40).replace(/^@/, '').toLowerCase();
-    const digits = text(body.phone, 30).replace(/[\s()-]/g, '');
-    if (!!username === !!digits) return bad('Enter a username or a phone number.');
-    let toUserId: string | null = null;
-    let toPhone: string | null = null;
-    if (username) {
-      const to = await this.options.auth.findUserByUsername(username);
-      if (!to) return bad('We couldn’t find that username. Check the spelling.');
-      toUserId = to.id;
-    } else {
-      const m = /^(?:\+?234|0)([789][01]\d{8})$/.exec(digits);
-      if (!m) return bad('Enter a Nigerian phone number, like 0803 123 4567.');
-      toPhone = `+234${m[1]}`;
-    }
+    const who = await this.personFrom(body);
+    if ('no' in who) return who.no;
+    const { userId: toUserId, phone: toPhone } = who;
     if (toUserId === user.id || (toPhone && toPhone === user.phone))
       return err(409, 'OWN_TICKET', 'This is already your ticket.');
     // Synchronous from here, so two taps can't send one ticket twice.
@@ -1949,7 +2113,7 @@ export class MockEventServer {
   // ── Organisers ────────────────────────────────────────────────────────────
 
   /** E15, E16: paid tickets need a verified adult with somewhere to be paid. */
-  private async paidBlock(kind: EventOrganiserKind, userId: string): Promise<EventBlock | null> {
+  async paidBlock(kind: EventOrganiserKind, userId: string): Promise<EventBlock | null> {
     if (kind === 'nexa') return null;
     if (await this.options.earnings.isMinor(userId))
       return {
@@ -1958,6 +2122,12 @@ export class MockEventServer {
       };
     const verified = (await this.options.compliance.tierOf(userId)) >= 1;
     const account = (await this.options.earnings.setupFacts(userId)).hasAccount;
+    // E3: no new paid events while money from a cancelled one is owed.
+    if (await this.options.earnings.eventDebt(userId))
+      return {
+        code: 'NOT_ALLOWED',
+        message: 'You owe Nexa money from a cancelled event. Free events are fine until it’s paid.',
+      };
     if (verified && account) return null;
     return {
       code: 'IDENTITY_REQUIRED',
@@ -1996,7 +2166,7 @@ export class MockEventServer {
           await add('campus_group', g.id, g.name, null);
     return out;
   }
-  private isFirst(kind: EventOrganiserKind, organiserId: string) {
+  isFirst(kind: EventOrganiserKind, organiserId: string) {
     return !Object.values(this.db.events).some(
       (e) => e.organiserKind === kind && e.organiserId === organiserId && e.publishedAt !== null,
     );
@@ -2009,7 +2179,7 @@ export class MockEventServer {
     );
   }
 
-  private async mine(authorization: string | undefined, id: string, version?: unknown) {
+  async mine(authorization: string | undefined, id: string, version?: unknown) {
     const { user, error } = await this.user(authorization);
     if (error) return { error };
     const e = this.db.events[id];
@@ -2017,11 +2187,11 @@ export class MockEventServer {
     if (version !== undefined && version !== e.version) return { error: stale() };
     return { user, e };
   }
-  private touch(e: EventRecord) {
+  touch(e: EventRecord) {
     e.version += 1;
     e.updatedAt = this.now();
   }
-  private async myView(e: EventRecord): Promise<MyEvent> {
+  async myView(e: EventRecord): Promise<MyEvent> {
     const { input, state } = e;
     const draft = state === 'draft';
     const missing = draft ? problemsOf(e.kind, input, !!this.coverOf(e), this.now()) : [];
@@ -2042,7 +2212,8 @@ export class MockEventServer {
       sold_out: 'Every ticket is taken.',
       live: 'It’s on right now.',
       ended: 'It’s over. Thanks for hosting.',
-      cancelled: 'This event was cancelled.',
+      settled: 'It’s over and the money is settled.',
+      cancelled: 'This event was cancelled and every guest refunded.',
       postponed: 'Waiting for a new date.',
     };
     return {
@@ -2069,12 +2240,38 @@ export class MockEventServer {
         resume: state === 'sales_paused',
         delete: draft,
         promoCodes: paid && ['draft', 'in_review', ...SELLING_STATES].includes(state),
+        changeDetails: [...SELLING_STATES, 'postponed'].includes(state),
+        postpone: SELLING_STATES.includes(state),
+        setNewDate: state === 'postponed',
+        cancel: [...SELLING_STATES, 'postponed'].includes(state),
+        sendUpdate: [...SELLING_STATES, 'postponed', 'live', 'ended'].includes(state),
+        checkIn: e.kind === 'in_person' && [...SELLING_STATES, 'live'].includes(state),
+        staff: this.partB.canStaff(e),
+        attendees: PUBLIC_STATES.includes(state),
+        money: PUBLIC_STATES.includes(state),
       },
+      pendingChange: this.pendingView(e),
+      detailsNote: [...SELLING_STATES, 'postponed'].includes(state)
+        ? 'Guests are told when you save. A new name or place goes to Nexa first, and a new place lets guests ask for their money back.'
+        : null,
       paidBlock: paid ? paidBlock : null,
       documents: await this.docsFor(e.organiserId, ORGANISER_DOCUMENTS),
     };
   }
-  private async salesOf(e: EventRecord): Promise<NonNullable<MyEvent['sales']>> {
+  pendingView(e: EventRecord): MyEvent['pendingChange'] {
+    const c = e.pendingChange;
+    return c
+      ? {
+          title: c.title,
+          venueLabel: c.venue ? [c.venue.name, c.venue.address, c.venue.city].join(', ') : null,
+          label: 'Nexa is checking this change. Guests still see the old one.',
+        }
+      : null;
+  }
+  moneyOf(eventId: string) {
+    return this.options.earnings.eventMoney(eventId);
+  }
+  async salesOf(e: EventRecord): Promise<NonNullable<MyEvent['sales']>> {
     const types = e.input.ticketTypes as TicketTypeRecord[];
     const share = (n: number, of: number) => (of ? Math.min(100, Math.round((n / of) * 100)) : 0);
     const people = types.reduce((n, t) => n + this.counts(e, t.id).sold * t.seatsPerTicket, 0);
@@ -2135,15 +2332,27 @@ export class MockEventServer {
     if (!as) return err(403, 'NOT_ALLOWED', 'You can’t organise an event as this account.');
     const terms = await this.acceptTerms(authorization, user.id, body, ORGANISER_DOCUMENTS);
     if (terms) return terms;
+    const e = this.blank(as.kind, user.id, body.kind, as.kind === 'campus_group' ? as.id : null);
+    this.db.events[e.id] = e;
+    await this.persist();
+    return ok(await this.myView(e), 201);
+  }
+  /** An empty draft, not saved yet. */
+  blank(
+    organiserKind: EventOrganiserKind,
+    organiserId: string,
+    kind: EventKind,
+    groupId: string | null = null,
+  ): EventRecord {
     const now = this.now();
     const id = this.id('evt');
-    const e: EventRecord = {
+    return {
       id,
       slug: id.replaceAll('_', '-'),
-      kind: body.kind,
-      organiserKind: as.kind,
-      organiserId: user.id,
-      groupId: as.kind === 'campus_group' ? as.id : null,
+      kind,
+      organiserKind,
+      organiserId,
+      groupId,
       state: 'draft',
       input: emptyEvent(),
       images: [],
@@ -2155,16 +2364,13 @@ export class MockEventServer {
       heldBack: {},
       soldOutTold: [],
     };
-    this.db.events[id] = e;
-    await this.persist();
-    return ok(await this.myView(e), 201);
   }
   async getMine(authorization: string | undefined, id: string) {
     const { e, error } = await this.mine(authorization, id);
     return error ?? ok(await this.myView(e));
   }
   /** Cleans what was sent. Ids of ticket types and questions are the server's. */
-  private readInput(e: EventRecord, raw: unknown): EventInput {
+  readInput(e: EventRecord, raw: unknown): EventInput {
     const b = (raw ?? {}) as Body;
     const v = b.venue as Body | null | undefined;
     const o = b.online as Body | null | undefined;
@@ -2375,11 +2581,15 @@ export class MockEventServer {
     if (error) return error;
     const from: EventState[] = action === 'pause' ? ['published', 'sold_out'] : ['sales_paused'];
     if (!from.includes(e.state)) return invalid();
+    await this.nexaSales(e, action);
+    return ok(await this.myView(e));
+  }
+  /** Pause or start selling again (the organiser, or Nexa from the panel). */
+  async nexaSales(e: EventRecord, action: 'pause' | 'resume') {
     e.state = action === 'pause' ? 'sales_paused' : 'published';
     this.settlePlaces(e);
     this.touch(e);
     await this.persist();
-    return ok(await this.myView(e));
   }
 
   // ── Promo codes ───────────────────────────────────────────────────────────
@@ -2523,7 +2733,7 @@ export class MockEventServer {
     return ok(this.groupView(g), 201);
   }
 
-  // ── Dev settings plays Nexa (the admin panel takes over in Part B) ────────
+  // ── Nexa decides (the panel, or Dev settings) ─────────────────────────────
 
   async devEvents() {
     if (!this.on()) return [];
@@ -2545,6 +2755,7 @@ export class MockEventServer {
           (decision === 'changes' ? 'Please add more detail.' : 'We can’t host this event.');
     this.touch(e);
     await this.persist();
+    if (e.organiserKind === 'nexa') return true;
     await this.notify({
       event: 'event_reviewed',
       userId: e.organiserId,

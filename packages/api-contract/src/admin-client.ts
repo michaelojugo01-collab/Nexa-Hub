@@ -75,6 +75,26 @@ export type AdminCampaignPostAction = S['AdminCampaignPostAction'];
 export type AdminBrand = S['AdminBrand'];
 export type AdminBrandPage = S['AdminBrandPage'];
 export type AirdropStatus = S['AirdropStatus'];
+export type AdminEventSummary = S['AdminEventSummary'];
+export type AdminEventQueues = S['AdminEventQueues'];
+export type AdminEventReserve = S['AdminEventReserve'];
+export type AdminEventPage = S['AdminEventPage'];
+export type AdminEventActions = S['AdminEventActions'];
+export type AdminEventTier = S['AdminEventTier'];
+export type AdminEvent = S['AdminEvent'];
+export type AdminEventAction = S['AdminEventAction'];
+export type AdminEventCreateTier = S['AdminEventCreateTier'];
+export type AdminEventCreate = S['AdminEventCreate'];
+export type AdminTrustCheck = S['AdminTrustCheck'];
+export type AdminEventOrganiser = S['AdminEventOrganiser'];
+export type AdminEventOrganiserPage = S['AdminEventOrganiserPage'];
+export type AdminEarlyPayout = S['AdminEarlyPayout'];
+export type AdminEarlyPayoutPage = S['AdminEarlyPayoutPage'];
+export type AdminReserveUpdate = S['AdminReserveUpdate'];
+export type AdminCheckIn = S['AdminCheckIn'];
+export type AdminCheckInPage = S['AdminCheckInPage'];
+export type AdminDisputeEvent = S['AdminDisputeEvent'];
+export type AdminDisputeTicket = S['AdminDisputeTicket'];
 export type LeaderboardExclusion = S['LeaderboardExclusion'];
 export type LeaderboardExclusionPage = S['LeaderboardExclusionPage'];
 export type LeaderboardExclusionCreate = S['LeaderboardExclusionCreate'];
@@ -603,6 +623,61 @@ export function createAdminClient(options: AdminClientOptions) {
     ) => request<AdminBrandPage>('GET', '/admin/v1/campaign-brands', { query, ...call }),
     decideBrand: (id: string, decision: 'approve' | 'reject', body: AdminCampaignAction) =>
       request<AdminBrand>('POST', `/admin/v1/campaign-brands/${enc(id)}/${decision}`, { body }),
+    // Events (R15 Part B, proposed).
+    listEvents: (
+      query: {
+        state?: S['EventState'];
+        waiting?: boolean;
+        q?: string;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: Call = {},
+    ) => request<AdminEventPage>('GET', '/admin/v1/events', { query, ...call }),
+    getEvent: (id: string) => request<AdminEvent>('GET', `/admin/v1/events/${enc(id)}`),
+    createEvent: (body: AdminEventCreate) =>
+      request<AdminEvent>('POST', '/admin/v1/events', { body }),
+    actOnEvent: (
+      id: string,
+      action:
+        | 'approve'
+        | 'changes'
+        | 'reject'
+        | 'pause'
+        | 'resume'
+        | 'cancel'
+        | 'approve-change'
+        | 'reject-change'
+        | 'settle',
+      body: AdminEventAction,
+    ) => request<AdminEvent>('POST', `/admin/v1/events/${enc(id)}/${action}`, { body }),
+    listEventCheckIns: (
+      id: string,
+      query: { conflicts?: boolean; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) =>
+      request<AdminCheckInPage>('GET', `/admin/v1/events/${enc(id)}/check-ins`, {
+        query,
+        ...call,
+      }),
+    listEventOrganisers: (
+      query: { trusted?: boolean; q?: string; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) => request<AdminEventOrganiserPage>('GET', '/admin/v1/event-organisers', { query, ...call }),
+    setOrganiserTrust: (
+      userId: string,
+      action: 'grant' | 'remove' | 'automatic',
+      body: AdminEventAction,
+    ) =>
+      request<AdminEventOrganiser>('POST', `/admin/v1/event-organisers/${enc(userId)}/${action}`, {
+        body,
+      }),
+    listEarlyPayouts: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
+      request<AdminEarlyPayoutPage>('GET', '/admin/v1/early-payouts', { query, ...call }),
+    decideEarlyPayout: (id: string, decision: 'approve' | 'refuse', body: AdminEventAction) =>
+      request<AdminEarlyPayout>('POST', `/admin/v1/early-payouts/${enc(id)}/${decision}`, { body }),
+    setEventReserve: (body: AdminReserveUpdate) =>
+      request<AdminEventReserve>('PUT', '/admin/v1/event-reserve', { body }),
     listAirdrops: (
       query: { status?: AirdropStatus; cursor?: string; limit?: number } = {},
       call: Call = {},

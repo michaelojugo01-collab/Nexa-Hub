@@ -1325,6 +1325,7 @@ export class AdminPartB {
     return {
       ...this.summaryOf(c),
       service: await this.core.services.detail(c.record.orderId, account.role),
+      event: await this.core.events.forDispute(c.record.orderId),
       details: c.view.details,
       declineReason: c.view.declineReason,
       decisionNote: c.view.decisionNote,

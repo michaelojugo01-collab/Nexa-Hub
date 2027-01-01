@@ -1246,6 +1246,111 @@ const routes = [
     ({ events: s, authorization, params, body }) =>
       s ? s.savePromo(authorization, params.id ?? '', params.codeId ?? '', body) : noEvents(),
   ),
+  // R15 Part B
+  route('POST', '/v1/me/tickets/{id}/join', ({ events: s, authorization, params }) =>
+    s ? s.partB.join(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/tickets/{id}/refund', ({ events: s, authorization, params }) =>
+    s ? s.partB.refund(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('PUT', '/v1/me/tickets/{id}/review', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.review(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route(
+    'GET',
+    '/v1/ticketing/events/{id}/updates',
+    async ({ events: s, authorization, query, params }) => {
+      if (!s) return noEvents();
+      const all = await s.partB.guestUpdates(authorization, params.id ?? '');
+      return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+    },
+  ),
+  route(
+    'GET',
+    '/v1/ticketing/events/{id}/reviews',
+    async ({ events: s, authorization, params, query }) => {
+      if (!s) return noEvents();
+      const all = await s.partB.reviews(authorization, params.id ?? '');
+      if (all.error) return all.error;
+      const page = paginate(all.rows, query, 20);
+      return page.status === 200
+        ? { ...page, body: { ...(page.body as object), ratingLabel: all.ratingLabel } }
+        : page;
+    },
+  ),
+  route('POST', '/v1/me/events/{id}/details', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.changeDetails(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/postpone', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.postpone(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/cancel', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.cancel(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route(
+    'GET',
+    '/v1/me/events/{id}/updates',
+    async ({ events: s, authorization, query, params }) => {
+      if (!s) return noEvents();
+      const all = await s.partB.myUpdates(authorization, params.id ?? '');
+      return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+    },
+  ),
+  route('POST', '/v1/me/events/{id}/updates', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.sendUpdate(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route(
+    'GET',
+    '/v1/me/events/{id}/attendees',
+    async ({ events: s, authorization, params, query }) => {
+      if (!s) return noEvents();
+      const all = await s.partB.attendees(authorization, params.id ?? '', query);
+      if (all.error) return all.error;
+      const page = paginate(all.rows, query, 20);
+      return page.status === 200
+        ? {
+            ...page,
+            body: {
+              ...(page.body as object),
+              countLabel: all.countLabel,
+              contactNote: all.contactNote,
+            },
+          }
+        : page;
+    },
+  ),
+  route('GET', '/v1/me/events/{id}/attendees/export', ({ events: s, authorization, params }) =>
+    s ? s.partB.exportAttendees(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('GET', '/v1/me/events/{id}/staff', ({ events: s, authorization, params }) =>
+    s ? s.partB.listStaff(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/staff', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.addStaff(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('DELETE', '/v1/me/events/{id}/staff/{staffId}', ({ events: s, authorization, params }) =>
+    s ? s.partB.removeStaff(authorization, params.id ?? '', params.staffId ?? '') : noEvents(),
+  ),
+  route('GET', '/v1/me/events/{id}/money', ({ events: s, authorization, params }) =>
+    s ? s.partB.getMoney(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/me/events/{id}/early-payout', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.requestEarly(authorization, params.id ?? '', body) : noEvents(),
+  ),
+  route('GET', '/v1/ticketing/door', async ({ events: s, authorization, query }) => {
+    if (!s) return noEvents();
+    const all = await s.partB.doorEvents(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/ticketing/door/{id}', ({ events: s, authorization, params }) =>
+    s ? s.partB.doorStatus(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('GET', '/v1/ticketing/door/{id}/pack', ({ events: s, authorization, params }) =>
+    s ? s.partB.pack(authorization, params.id ?? '') : noEvents(),
+  ),
+  route('POST', '/v1/ticketing/door/{id}/scans', ({ events: s, authorization, params, body }) =>
+    s ? s.partB.sync(authorization, params.id ?? '', body) : noEvents(),
+  ),
   route('GET', '/v1/campaigns', async ({ campaigns, authorization, query }) => {
     if (!campaigns) return noCampaigns();
     const all = await campaigns.list(authorization, query);
@@ -1554,6 +1659,47 @@ const routes = [
       admin
         ? admin.campaigns.decideBrand(authorization, params.id ?? '', params.action ?? '', body)
         : noAdmin(),
+  ),
+  // ── Events (R15 Part B, proposed) ──
+  route('GET', '/admin/v1/events', ({ admin, authorization, query }) =>
+    admin ? admin.events.list(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/events', ({ admin, authorization, body }) =>
+    admin ? admin.events.create(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/events/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.events.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/events/{id}/check-ins', ({ admin, authorization, params, query }) =>
+    admin ? admin.events.checkIns(authorization, params.id ?? '', query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/events/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin ? admin.events.act(authorization, params.id ?? '', params.action ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/event-organisers', ({ admin, authorization, query }) =>
+    admin ? admin.events.organisers(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/event-organisers/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.events.setTrust(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/early-payouts', ({ admin, authorization, query }) =>
+    admin ? admin.events.earlyPayouts(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/early-payouts/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.events.decideEarly(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/event-reserve', ({ admin, authorization, body }) =>
+    admin ? admin.events.setReserve(authorization, body) : noAdmin(),
   ),
   route('GET', '/admin/v1/airdrops', ({ admin, authorization, query }) =>
     admin ? admin.growth.listAirdrops(authorization, query) : noAdmin(),

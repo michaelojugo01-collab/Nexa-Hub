@@ -19,6 +19,9 @@ export const copy = {
     charged_twice: 'Charged twice',
     poor_quality: 'Poor quality',
     not_delivered: 'This isn’t the work I paid for',
+    event_didnt_happen: 'The event didn’t happen',
+    wrong_venue: 'It wasn’t at that place',
+    refused_at_door: 'I was refused at the door',
     other: 'Something else',
   } satisfies Record<RefundReason, string>,
   report: {

@@ -117,6 +117,15 @@ export const LEDGER_ACCOUNTS: LedgerAccountDef[] = [
     perSeller: true,
     inUse: true,
   },
+  {
+    key: 'event_reserve',
+    name: 'Event reserve',
+    description:
+      'Nexa’s own money, set aside so buyers are refunded in full when an event that was paid early is cancelled (R15).',
+    normalSide: 'credit',
+    perSeller: false,
+    inUse: true,
+  },
 ];
 
 export const accountDef = (key: LedgerAccountKey) => LEDGER_ACCOUNTS.find((a) => a.key === key)!;

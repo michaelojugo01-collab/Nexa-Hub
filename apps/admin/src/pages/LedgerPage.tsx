@@ -53,6 +53,11 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   campaign: 'Campaign pay',
   campaign_refund: 'Campaign refund',
   ticket: 'Ticket sale',
+  ticket_refund: 'Ticket refund',
+  event_early_payout: 'Early event payout',
+  event_cover: 'Event reserve used',
+  event_recovery: 'Event reserve paid back',
+  event_reserve: 'Event reserve changed',
 };
 
 /** R1: what kind of order a posting came from. */

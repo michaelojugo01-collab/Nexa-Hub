@@ -413,9 +413,18 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     prohibitedCategory: (slug) => admin!.partB.prohibitedCategoryName(slug),
     screeningHits: (words) => admin!.partB.keywordHitsOf(words),
     suspended: (userId) => admin!.statusOf(userId) === 'suspended',
+    closeCase: (id) => disputes.settledByCancel(id),
   });
   events.setNotifier(async (e) => {
     await notifications.publish(e);
+  });
+  admin.events.attach(events);
+  disputes.setTicketCases({
+    facts: (orderId) => events.partB.caseFacts(orderId),
+    check: (orderId) => events.partB.caseCheck(orderId),
+    opened: (...a) => events.partB.caseOpened(...a),
+    closed: (orderId) => events.partB.caseClosed(orderId),
+    refunded: (...a) => events.partB.caseRefunded(...a),
   });
   search.setEventsSource(() => events.homeSection());
 

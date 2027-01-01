@@ -78,6 +78,24 @@ export type ServiceCases = {
 };
 
 /**
+ * R15: what the events mock does when a case on a ticket order changes. Before the event its own
+ * policy decides; from the start until 48 hours after the end, a problem is reported here (E4).
+ */
+export type TicketCases = {
+  /** Who the buyer paid. Nexa's own events go straight to Nexa. */
+  facts(orderId: string): Promise<{ sellerId: string; nexa: boolean } | null>;
+  check(orderId: string): Promise<{
+    deadline: string;
+    no: { code: string; message: string } | null;
+  } | null>;
+  opened(orderId: string, disputeId: string, kind: DisputeKind): Promise<void>;
+  /** No refund: withdrawn, decided for the organiser, not escalated, or the bank agreed. */
+  closed(orderId: string): Promise<void>;
+  /** Stops the tickets and gives the money back, once. */
+  refunded(orderId: string, entry: 'refund' | 'reversal', decidedByNexa: boolean): Promise<void>;
+};
+
+/**
  * SERVER ONLY. Buyers over the refund abuse limit. The real server works this out from each
  * buyer's refund rate; the threshold is never sent to the app, not even in messages.
  */
@@ -94,6 +112,15 @@ const REASONS: RefundReason[] = [
   'charged_twice',
   'other',
 ];
+const TICKET_REASONS: RefundReason[] = [
+  'event_didnt_happen',
+  'wrong_venue',
+  'refused_at_door',
+  'not_as_described',
+  'other',
+];
+const reasonsFor = (type: string) =>
+  type === 'service' ? SERVICE_REASONS : type === 'ticket' ? TICKET_REASONS : REASONS;
 /** Reasons the "used" rule doesn't apply to (you can't use what you never got). */
 const USE_EXEMPT: RefundReason[] = ['no_access', 'charged_twice'];
 export const FINAL_DISPUTE_STATUSES: DisputeStatus[] = [
@@ -239,6 +266,33 @@ export class MockDisputeServer {
   /** R9: the services mock follows its orders' cases (escrow, timers, stages). */
   setServiceCases(cases: ServiceCases) {
     this.serviceCases = cases;
+  }
+
+  private ticketCases: TicketCases | null = null;
+  setTicketCases(cases: TicketCases) {
+    this.ticketCases = cases;
+  }
+  private async isTicket(orderId: string) {
+    return (await this.options.orders.refundFacts(orderId))?.type === 'ticket';
+  }
+  /** R15: the event was cancelled and everyone refunded, so this request has its answer. */
+  async settledByCancel(id: string) {
+    await this.ensureLoaded();
+    const d = this.db.disputes[id];
+    if (!d || FINAL_DISPUTE_STATUSES.includes(d.status)) return;
+    d.status = 'refunded';
+    d.closedAt = this.now();
+    d.respondBy = null;
+    d.escalateUntil = null;
+    d.refund = {
+      status: 'succeeded',
+      attempts: 1,
+      failureMessage: null,
+      completedAt: this.now(),
+      retryAt: null,
+    };
+    this.event(d, 'system', 'refunded', 'The event was cancelled, so every guest was refunded.');
+    await this.persist();
   }
 
   private async isService(orderId: string) {
@@ -408,7 +462,7 @@ export class MockDisputeServer {
         this.event(d, 'system', 'closed', 'Not sent to Nexa within 7 days. No refund.');
         if (await this.isService(d.orderId)) {
           await this.serviceCases?.released(d.orderId, 'not_escalated');
-        }
+        } else if (await this.isTicket(d.orderId)) await this.ticketCases?.closed(d.orderId);
         this.notify(d.buyerId, d.id, 'closed');
         changed = true;
       } else if (d.status === 'refund_failed' && d.refund?.retryAt && now >= d.refund.retryAt) {
@@ -523,11 +577,25 @@ export class MockDisputeServer {
       );
     }
     if (facts.type === 'ticket') {
-      // R15: the event's own refund policy decides, from the ticket (Part B).
-      return no(
-        'ORDER_NOT_ELIGIBLE',
-        'Tickets follow the event’s refund policy. Open your ticket to see it.',
-      );
+      // R15: the event's own refund policy decides until it starts; then a problem can be reported.
+      const answer = await this.ticketCases?.check(facts.id);
+      const ticket = {
+        deadline: answer?.deadline ?? null,
+        reasons: [...TICKET_REASONS],
+        note: 'The organiser isn’t paid until this is settled.',
+      };
+      if (!answer || answer.no || OVER_ABUSE_LIMIT.has(buyerId))
+        return {
+          ...no(
+            answer?.no?.code ?? (answer ? 'REFUND_NOT_ALLOWED' : 'ORDER_NOT_ELIGIBLE'),
+            answer?.no?.message ??
+              (answer
+                ? 'We can’t take this request in the app. Get help and our team will look at it.'
+                : 'Tickets follow the event’s refund policy. Open your ticket to see it.'),
+          ),
+          ...ticket,
+        };
+      return { ...base, ...ticket, allowed: true, code: null, message: null };
     }
     if (facts.type === 'service') {
       // R9-D8: only after delivery, until the automatic approval, once per delivery.
@@ -595,10 +663,7 @@ export class MockDisputeServer {
     await this.advance();
     const { user, facts, error } = await this.options.orders.ownOrder(authorization, orderId);
     if (error) return error;
-    if (
-      reason &&
-      !(facts.type === 'service' ? SERVICE_REASONS : REASONS).includes(reason as RefundReason)
-    ) {
+    if (reason && !reasonsFor(facts.type).includes(reason as RefundReason)) {
       return err(400, 'VALIDATION_ERROR', 'Choose what went wrong.');
     }
     return ok(await this.check(user.id, facts, reason as RefundReason | undefined));
@@ -930,7 +995,7 @@ export class MockDisputeServer {
       if (again) return ok(await this.view(this.db.disputes[again]!, 'buyer'), 200);
     }
     const reason = body.reason as RefundReason;
-    if (!(facts.type === 'service' ? SERVICE_REASONS : REASONS).includes(reason)) {
+    if (!reasonsFor(facts.type).includes(reason)) {
       return err(400, 'VALIDATION_ERROR', 'Choose what went wrong.');
     }
     const details = typeof body.details === 'string' ? body.details.trim() : '';
@@ -954,7 +1019,9 @@ export class MockDisputeServer {
     if (!Array.isArray(evidenceIds)) return evidenceIds;
     const product = facts.displayItem;
     const allStores = await this.options.stores.allStoreRecords();
-    const sellerId = allStores.find((s) => s.slug === product.store.slug)?.ownerId ?? '';
+    const event = facts.type === 'ticket' ? await this.ticketCases?.facts(orderId) : null;
+    const sellerId =
+      event?.sellerId ?? allStores.find((s) => s.slug === product.store.slug)?.ownerId ?? '';
     const now = this.now();
     const d: DisputeRecord = {
       id: this.id('dsp'),
@@ -982,7 +1049,13 @@ export class MockDisputeServer {
     if (idempotencyKey) this.db.keys[`${user.id}:${idempotencyKey}`] = d.id;
     // R9: the 72-hour timer stops and the money stays in escrow while the case is open.
     if (facts.type === 'service') await this.serviceCases?.opened(orderId, d.id, 'request');
-    this.notify(sellerId, d.id, 'refund_requested');
+    if (facts.type === 'ticket') await this.ticketCases?.opened(orderId, d.id, 'request');
+    if (event?.nexa) {
+      // Nexa's own event: there is no seller to ask first.
+      d.status = 'escalated';
+      d.respondBy = null;
+      this.event(d, 'system', 'escalated', 'Nexa runs this event, so our team looks at it now.');
+    } else this.notify(sellerId, d.id, 'refund_requested');
     await this.persist();
     return ok(await this.view(d, 'buyer'), 201);
   }
@@ -1002,7 +1075,12 @@ export class MockDisputeServer {
     if (status && !(status in DISPUTE_GROUPS)) {
       return err(400, 'VALIDATION_ERROR', 'status must be open, escalated or closed.');
     }
-    if (role === 'seller' && !user.roles.includes('seller')) {
+    // R15: a brand or a campus group has no store, but guests can report their event.
+    if (
+      role === 'seller' &&
+      !user.roles.includes('seller') &&
+      !Object.values(this.db.disputes).some((d) => d.sellerId === user.id)
+    ) {
       return err(403, 'NOT_SELLER', 'Start selling to see requests on your orders.');
     }
     const mine = Object.values(this.db.disputes)
@@ -1149,6 +1227,8 @@ export class MockDisputeServer {
     this.event(d, 'buyer', 'cancelled');
     if (await this.isService(d.orderId)) {
       await this.serviceCases?.resumed(d.orderId, 'withdrawn');
+    } else if (await this.isTicket(d.orderId)) {
+      await this.ticketCases?.closed(d.orderId);
     } else {
       await this.options.orders.setDisputeState(d.orderId, 'restore');
     }
@@ -1201,18 +1281,25 @@ export class MockDisputeServer {
     }
     d.status = 'refunded';
     d.closedAt = this.now();
+    const ticket = facts.type === 'ticket';
     const service = facts.type === 'service';
     if (service) {
       // R9: out of escrow (or reversed after release), and the order's own record of it.
       await this.serviceCases?.refunded(d.orderId, entry);
+    } else if (ticket) {
+      await this.ticketCases?.refunded(
+        d.orderId,
+        entry,
+        d.events.some((e) => e.type === 'admin_decided_refund'),
+      );
     } else {
       await this.options.orders.setDisputeState(d.orderId, 'refunded');
     }
     // Every entitlement the order granted (a bundle: every item it added) is revoked.
     for (const id of facts.entitlementIds) await this.options.library.setState(id, 'revoked');
-    if (!service) await this.options.earnings.recordRefund(d.orderId, entry);
+    if (!service && !ticket) await this.options.earnings.recordRefund(d.orderId, entry);
     if (entry === 'refund') this.event(d, 'system', 'refunded');
-    if (!service) this.event(d, 'system', 'access_removed');
+    if (!service && !ticket) this.event(d, 'system', 'access_removed');
     this.event(d, 'system', 'earnings_adjusted');
     this.notify(d.buyerId, d.id, 'refunded');
     this.notify(d.sellerId, d.id, 'refunded');
@@ -1254,6 +1341,7 @@ export class MockDisputeServer {
       d.status = 'decided_no_refund';
       d.closedAt = this.now();
       if (await this.isService(d.orderId)) await this.serviceCases?.released(d.orderId, 'nexa');
+      else if (await this.isTicket(d.orderId)) await this.ticketCases?.closed(d.orderId);
       else await this.options.orders.setDisputeState(d.orderId, 'restore');
       this.notify(d.buyerId, d.id, 'decided_no_refund');
       this.notify(d.sellerId, d.id, 'decided_no_refund');
@@ -1278,7 +1366,10 @@ export class MockDisputeServer {
       id: this.id('dsp'),
       orderId: target,
       buyerId: facts.userId,
-      sellerId: allStores.find((s) => s.slug === facts.displayItem.store.slug)?.ownerId ?? '',
+      sellerId:
+        (facts.type === 'ticket' ? (await this.ticketCases?.facts(target))?.sellerId : null) ??
+        allStores.find((s) => s.slug === facts.displayItem.store.slug)?.ownerId ??
+        '',
       buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
       kind: 'chargeback',
       status: 'chargeback_open',
@@ -1302,6 +1393,7 @@ export class MockDisputeServer {
       'The buyer’s bank opened a dispute about this payment.',
     );
     if (facts.type === 'service') await this.serviceCases?.opened(target, d.id, 'chargeback');
+    else if (facts.type === 'ticket') await this.ticketCases?.opened(target, d.id, 'chargeback');
     else await this.options.orders.setDisputeState(target, 'disputed');
     this.notify(d.sellerId, d.id, 'chargeback_opened');
     await this.persist();
@@ -1325,6 +1417,8 @@ export class MockDisputeServer {
       await this.options.earnings.releaseHold(d.orderId);
       if (await this.isService(d.orderId)) {
         await this.serviceCases?.resumed(d.orderId, 'chargeback_won');
+      } else if (await this.isTicket(d.orderId)) {
+        await this.ticketCases?.closed(d.orderId);
       } else {
         await this.options.orders.setDisputeState(d.orderId, 'restore');
       }

@@ -47,6 +47,33 @@ export const EVENT_RULES = {
   maximumDays: 30,
   noticeMinutes: 60,
   keepTicketHours: 24,
+  // ── Part B ──
+  /** E4: the hold, and the time to report a problem. */
+  holdHours: 48,
+  /** E7 */
+  postponeDays: 30,
+  postponeNoticeHours: 48,
+  changeRefundDays: 7,
+  messagesPerDay: 3,
+  /** E21 */
+  reviewDays: 14,
+  /** E20 */
+  answerDays: 90,
+  /** The door. */
+  doorHoursBefore: 6,
+  packHoursAfter: 24,
+  scansPerSync: 200,
+  /** E1, E2 */
+  trustedPastEvents: 3,
+  earlyPercent: 30,
+  earlyMaximumKobo: 50_000_000,
+  earlyMinimumKobo: 100_000,
+  earlyTwoAdminKobo: 20_000_000,
+  earlyFromDays: 14,
+  earlyUntilHours: 24,
+  /** E3 */
+  reserveKobo: 200_000_000,
+  reserveMaximumKobo: 2_000_000_000,
 } as const;
 
 export const EVENT_CATEGORIES: EventChoice[] = [

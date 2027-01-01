@@ -10798,6 +10798,578 @@ export interface paths {
     patch: operations['updateEventPromoCode'];
     trace?: never;
   };
+  '/v1/me/tickets/{id}/join': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open an online event (proposed)
+     * @description PROPOSED (R15 Part B). The only answer that holds the join link, and only for the holder of an active ticket, from 30 minutes before the start until the end (E19). Counts as attending. Never kept on the phone, logged or shared.
+     */
+    post: operations['joinOnlineEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/tickets/{id}/refund': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a refund by the event’s policy (proposed)
+     * @description PROPOSED (R15 Part B). The whole order, in full, to whoever paid, if the policy (or a new date or place) allows it and no ticket in it was sent on or used (E6–E8). The places go back on sale.
+     */
+    post: operations['refundTicketOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/tickets/{id}/review': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Review an event I went to (proposed)
+     * @description PROPOSED (R15 Part B). Checked-in guests only, for 14 days (E21). Shown on the organiser, never in product ratings.
+     */
+    put: operations['reviewEvent'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ticketing/events/{id}/updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Messages from the organiser (proposed)
+     * @description PROPOSED (R15 Part B). For ticket holders and the organiser; 404 for everyone else. Newest first. Read only: there is no answering.
+     */
+    get: operations['listEventUpdates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ticketing/events/{id}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What guests said about this organiser (proposed)
+     * @description PROPOSED (R15 Part B). From all the organiser’s events, newest first.
+     */
+    get: operations['listEventReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/details': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change a published event (proposed)
+     * @description PROPOSED (R15 Part B). What guests read, the doors, the people on stage and the join link change at once and guests are told. A new title or place waits for Nexa (`pendingChange`); a new place then opens refunds (E8). A new date is `/postpone`.
+     */
+    post: operations['changeEventDetails'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/postpone': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move an event to a new date (proposed)
+     * @description PROPOSED (R15 Part B). Tickets stay valid and refunds open (E7). Without dates it waits up to 30 days for one, then it is cancelled.
+     */
+    post: operations['postponeEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel an event and refund everyone (proposed)
+     * @description PROPOSED (R15 Part B). Every order is refunded in full, with Nexa’s fee. Money paid out early is taken back (E3). Once an event has started only Nexa can cancel it.
+     */
+    post: operations['cancelEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Messages I sent to guests (proposed)
+     * @description PROPOSED (R15 Part B).
+     */
+    get: operations['listMyEventUpdates'];
+    put?: never;
+    /**
+     * Write to all guests (proposed)
+     * @description PROPOSED (R15 Part B). Read only for guests, who are told. Checked like event text. At most three a day.
+     */
+    post: operations['sendEventUpdate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/attendees': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Who is coming (proposed)
+     * @description PROPOSED (R15 Part B). Names, tickets and answers. A phone number or email only from guests who ticked the box (E20).
+     */
+    get: operations['listEventAttendees'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/attendees/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The guest list as a file (proposed)
+     * @description PROPOSED (R15 Part B). Names, codes, tickets and answers as CSV. Contacts only where the guest agreed.
+     */
+    get: operations['exportEventAttendees'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/staff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Who can check tickets (proposed)
+     * @description PROPOSED (R15 Part B).
+     */
+    get: operations['listEventStaff'];
+    put?: never;
+    /**
+     * Let someone check tickets (proposed)
+     * @description PROPOSED (R15 Part B). By username or phone number, for this event only. The answer never says whether a number has an account.
+     */
+    post: operations['addEventStaff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/staff/{staffId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Take someone off the door (proposed)
+     * @description PROPOSED (R15 Part B). Their downloaded list is deleted at their next sync.
+     */
+    delete: operations['removeEventStaff'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/money': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The money of one event (proposed)
+     * @description PROPOSED (R15 Part B). Sales, refunds, Nexa’s fee, what is held, early payout and the settlement. Equal to Earnings to the kobo.
+     */
+    get: operations['getEventMoney'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/events/{id}/early-payout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask for part of the money before the event (proposed)
+     * @description PROPOSED (R15 Part B). Needs `eventEarlyPayouts`. Trusted organisers only, within the cap and the window (E1, E2). Above a limit two admins approve it first. Joins the weekly payout.
+     */
+    post: operations['requestEarlyPayout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ticketing/door': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Events I check tickets for (proposed)
+     * @description PROPOSED (R15 Part B). My own and those I help with, soonest first.
+     */
+    get: operations['listDoorEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ticketing/door/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Live counts at the door (proposed)
+     * @description PROPOSED (R15 Part B).
+     */
+    get: operations['getDoorStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ticketing/door/{id}/pack': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download for offline (proposed)
+     * @description PROPOSED (R15 Part B). Every ticket with its version, name and tier, and the event’s public key. No phone numbers or emails.
+     */
+    get: operations['getDoorPack'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ticketing/door/{id}/scans': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send scans and get the newest list (proposed)
+     * @description PROPOSED (R15 Part B). Online, each scan is sent at once; offline, they wait on the phone. The server corrects the phone’s clock. The earliest scan of a ticket wins and a second one is flagged. The same `scanId` counts once.
+     */
+    post: operations['syncDoorScans'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Events, what is waiting, and the reserve (proposed)
+     * @description PROPOSED (R15 Part B). `events.view`.
+     */
+    get: operations['adminListEvents'];
+    put?: never;
+    /**
+     * Create one of Nexa’s own events (proposed)
+     * @description PROPOSED (R15 Part B). `events.create`. It waits in the review queue for a different admin. Audited.
+     */
+    post: operations['adminCreateEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/events/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One event (proposed)
+     * @description PROPOSED (R15 Part B). `events.view`.
+     */
+    get: operations['adminGetEvent'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/events/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide on, pause, cancel or settle an event (proposed)
+     * @description PROPOSED (R15 Part B). approve, changes, reject, pause, resume, approve-change, reject-change: `events.review` (Nexa’s own events never by their creator). cancel (everyone refunded in full), settle: `events.money`. Audited. The organiser sees `ownerNote`, never the reason.
+     */
+    post: operations['adminActOnEvent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/events/{id}/check-ins': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Scans at the door, and conflicts (proposed)
+     * @description PROPOSED (R15 Part B). `events.view`.
+     */
+    get: operations['adminListEventCheckIns'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/event-organisers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Trusted organisers (proposed)
+     * @description PROPOSED (R15 Part B). `events.view`. Everyone who has published an event, with the criteria (E1).
+     */
+    get: operations['adminListEventOrganisers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/event-organisers/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Grant or remove trust (proposed)
+     * @description PROPOSED (R15 Part B). `events.money`. `automatic` goes back to the criteria. Audited.
+     */
+    post: operations['adminActOnEventOrganiser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/early-payouts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Early payouts (proposed)
+     * @description PROPOSED (R15 Part B). `events.view`. Waiting ones first.
+     */
+    get: operations['adminListEarlyPayouts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/early-payouts/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or refuse an early payout (proposed)
+     * @description PROPOSED (R15 Part B). `events.money`. Two different admins approve; one can refuse. Checked again when it is paid. Audited.
+     */
+    post: operations['adminDecideEarlyPayout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/event-reserve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change the reserve for early payouts (proposed)
+     * @description PROPOSED (R15 Part B). `events.reserve` (super-admin). Never below what is paid out early now. Audited.
+     */
+    put: operations['adminSetEventReserve'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12810,7 +13382,8 @@ export interface components {
      * @description Which ones an order takes comes from the server (`RefundEligibility.reasons`).
      *     cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
      *     access"; charged_twice; other = "Something else". R9 (proposed), service orders only:
-     *     poor_quality, not_delivered = "What I got isn't the work I paid for".
+     *     poor_quality, not_delivered = "What I got isn't the work I paid for". R15 (proposed), ticket orders only:
+     *     event_didnt_happen, wrong_venue, refused_at_door.
      * @enum {string}
      */
     RefundReason:
@@ -12820,6 +13393,9 @@ export interface components {
       | 'charged_twice'
       | 'poor_quality'
       | 'not_delivered'
+      | 'event_didnt_happen'
+      | 'wrong_venue'
+      | 'refused_at_door'
       | 'other';
     /**
      * @description request = the buyer asked in the app; chargeback = the buyer's bank opened a dispute.
@@ -13159,7 +13735,17 @@ export interface components {
       | 'event_reminder'
       | 'event_reviewed'
       | 'event_sale'
-      | 'event_sold_out';
+      | 'event_sold_out'
+      | 'event_updated'
+      | 'event_postponed'
+      | 'event_cancelled'
+      | 'ticket_refunded'
+      | 'event_join_ready'
+      | 'event_early_payout'
+      | 'event_check_in_summary'
+      | 'event_settled'
+      | 'event_staff'
+      | 'event_scan_conflict';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -13202,7 +13788,8 @@ export interface components {
         | 'ticket'
         | 'ticket_transfer'
         | 'my_event'
-        | 'event';
+        | 'event'
+        | 'event_door';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -13223,7 +13810,7 @@ export interface components {
        *     `social_accounts` = null, `brand` = null.
        *     R7 (proposed): `student_verification` = null (my student verification screen).
        *     R15 (proposed): `ticket` = my ticket id, `ticket_transfer` = transfer id, `my_event` = the
-       *     organiser's event id, `event` = event id.
+       *     organiser's event id, `event` = event id, `event_door` = event id (check-in, for door staff).
        */
       id: string | null;
     };
@@ -13753,12 +14340,18 @@ export interface components {
       | 'discovery'
       | 'students'
       | 'campuses'
-      | 'service_orders';
+      | 'service_orders'
+      | 'events';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
      */
     AdminPermission:
+      | 'events.view'
+      | 'events.review'
+      | 'events.create'
+      | 'events.money'
+      | 'events.reserve'
       | 'earners.view'
       | 'earners.reset'
       | 'leaderboards.view'
@@ -14595,7 +15188,8 @@ export interface components {
       | 'service_revisions'
       | 'event_money'
       | 'event_refund_policies'
-      | 'ticket_transfers';
+      | 'ticket_transfers'
+      | 'event_offline_check_in';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -15057,7 +15651,11 @@ export interface components {
       | 'feed_weights'
       | 'leaderboard_exclusion'
       | 'student_verification'
-      | 'campus';
+      | 'campus'
+      | 'event'
+      | 'event_organiser'
+      | 'early_payout'
+      | 'event_reserve';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -15196,7 +15794,8 @@ export interface components {
       | 'payouts_clearing'
       | 'marketing_budget'
       | 'campaign_escrow'
-      | 'event_proceeds';
+      | 'event_proceeds'
+      | 'event_reserve';
     LedgerAccount: {
       key: components['schemas']['LedgerAccountKey'];
       name: string;
@@ -15246,7 +15845,12 @@ export interface components {
       | 'ambassador'
       | 'campaign'
       | 'campaign_refund'
-      | 'ticket';
+      | 'ticket'
+      | 'ticket_refund'
+      | 'event_early_payout'
+      | 'event_cover'
+      | 'event_recovery'
+      | 'event_reserve';
     LedgerLine: {
       account: components['schemas']['LedgerAccountKey'];
       seller: components['schemas']['AdminSellerRef'] | null;
@@ -15861,6 +16465,8 @@ export interface components {
       internalNotes: components['schemas']['AdminDisputeNote'][];
       /** @description R9. The brief and the deliveries, when the order is a service. */
       service?: components['schemas']['AdminServiceOrderDetail'] | null;
+      /** @description R15. The event, its check-ins and the tickets, when the order is tickets. */
+      event?: components['schemas']['AdminDisputeEvent'] | null;
       can: {
         note: boolean;
         decide: boolean;
@@ -20662,6 +21268,8 @@ export interface components {
       badges: string[];
       /** @description E.g. "3 past events". */
       eventsLine: string | null;
+      /** @description E.g. "4.6 from 12 guests" (E21). Null before the first review. */
+      ratingLabel: string | null;
     };
     HostedEventSummary: {
       id: string;
@@ -20970,6 +21578,13 @@ export interface components {
        */
       keepUntil: string;
       calendar: components['schemas']['EventCalendar'];
+      /** @description Moved, cancelled, or a new place, with what it means for this ticket. */
+      notice: components['schemas']['EventNotice'] | null;
+      /** @description Part B. */
+      refund: components['schemas']['EventTicketRefund'];
+      updates: components['schemas']['EventTicketUpdates'];
+      review: components['schemas']['EventTicketReview'];
+      problem: components['schemas']['EventTicketProblem'];
     };
     EventTicket: components['schemas']['EventTicketSummary'] &
       components['schemas']['EventTicketFields'];
@@ -21149,6 +21764,15 @@ export interface components {
       resume: boolean;
       delete: boolean;
       promoCodes: boolean;
+      changeDetails: boolean;
+      postpone: boolean;
+      setNewDate: boolean;
+      cancel: boolean;
+      sendUpdate: boolean;
+      checkIn: boolean;
+      staff: boolean;
+      attendees: boolean;
+      money: boolean;
     };
     EventTierSales: {
       ticketTypeId: string;
@@ -21209,6 +21833,9 @@ export interface components {
       can: components['schemas']['EventActions'];
       paidBlock: components['schemas']['EventBlock'] | null;
       documents: components['schemas']['LegalDocumentSummary'][];
+      pendingChange: components['schemas']['EventPendingChange'] | null;
+      /** @description What a change does, before it is sent. */
+      detailsNote: string | null;
     };
     MyEventSummary: {
       id: string;
@@ -21284,6 +21911,582 @@ export interface components {
       type: 'events';
       title: string;
       items: components['schemas']['HostedEventSummary'][];
+    };
+    /** @description A refund by the event’s policy (E6): the whole order, or nothing. */
+    EventTicketRefund: {
+      allowed: boolean;
+      /** @description Until when, or why not. */
+      label: string;
+      /** @description What comes back. Null when nothing was paid. */
+      amount: components['schemas']['Money'] | null;
+      /** @description E.g. "Both tickets in this order are refunded." */
+      ticketsLabel: string | null;
+      /** @description E.g. "the card you paid with". */
+      destination: string | null;
+    };
+    /** @description A review of the event (E21): checked-in guests, 14 days. */
+    EventTicketReview: {
+      allowed: boolean;
+      label: string | null;
+      mine: components['schemas']['EventReview'] | null;
+    };
+    /** @description Reporting a problem goes through the order’s refund request (F8). */
+    EventTicketProblem: {
+      allowed: boolean;
+      label: string | null;
+      orderId: string | null;
+      /** @description The case already open. */
+      disputeId: string | null;
+    };
+    /** @description The organiser’s messages to guests. Read only. */
+    EventTicketUpdates: {
+      count: number;
+      latest: components['schemas']['EventGuestUpdate'] | null;
+    };
+    EventGuestUpdate: {
+      id: string;
+      /**
+       * @description `message` = the organiser wrote it; the rest are the server’s.
+       * @enum {string}
+       */
+      kind: 'message' | 'change' | 'postponed' | 'cancelled';
+      title: string;
+      message: string;
+      /** Format: date-time */
+      at: string;
+    };
+    EventGuestUpdatePage: {
+      data: components['schemas']['EventGuestUpdate'][];
+      nextCursor: string | null;
+    };
+    EventGuestUpdateCreate: {
+      message: string;
+    };
+    /** @description The only answer that ever holds an online event’s link (E19). Never kept on the phone. */
+    TicketJoin: {
+      platform: string;
+      /** Format: uri */
+      joinUrl: string;
+      label: string;
+    };
+    EventReview: {
+      id: string;
+      rating: number;
+      comment: string | null;
+      /** @description A first name. */
+      authorName: string;
+      eventTitle: string;
+      /** Format: date-time */
+      at: string;
+    };
+    /** @description Sending it again changes it. */
+    EventReviewCreate: {
+      rating: number;
+      comment: string | null;
+    };
+    EventReviewPage: {
+      data: components['schemas']['EventReview'][];
+      nextCursor: string | null;
+      /** @description E.g. "4.6 from 12 guests". Null before the first one. */
+      ratingLabel: string | null;
+    };
+    /** @description A new title or venue Nexa is looking at (E13). Guests still see the old one. */
+    EventPendingChange: {
+      title: string | null;
+      venueLabel: string | null;
+      label: string;
+    };
+    /** @description Only the fields that are sent change. A new title or place waits for Nexa. */
+    EventDetailsChange: {
+      expectedVersion: number;
+      title?: string;
+      description?: string;
+      lineup?: components['schemas']['EventPerson'][];
+      /** Format: date-time */
+      doorsAt?: string | null;
+      venue?: components['schemas']['EventVenueInput'];
+      /**
+       * Format: uri
+       * @description Online events.
+       */
+      joinUrl?: string;
+    };
+    /** @description Without dates: "a new date will follow" (30 days, E7). Send it again with dates later. */
+    EventPostpone: {
+      expectedVersion: number;
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
+      /** Format: date-time */
+      doorsAt: string | null;
+      message: string | null;
+    };
+    EventCancel: {
+      expectedVersion: number;
+      /** @description What guests read. */
+      message: string;
+    };
+    EventStaffMember: {
+      id: string;
+      /** @description A phone number is masked until that person opens Nexa. */
+      name: string;
+      username: string | null;
+      /** @description Invited by phone; nobody with that number has opened Nexa yet. */
+      waiting: boolean;
+      label: string;
+      /** Format: date-time */
+      addedAt: string;
+    };
+    EventStaffPage: {
+      data: components['schemas']['EventStaffMember'][];
+      nextCursor: string | null;
+    };
+    /** @description Exactly one of the two. */
+    EventStaffCreate: {
+      username?: string;
+      phone?: string;
+    };
+    EventAttendeeAnswer: {
+      question: string;
+      answer: string;
+    };
+    /** @description Never a phone number or email unless the guest ticked the box (E20). */
+    EventAttendee: {
+      ticketId: string;
+      name: string;
+      code: string;
+      ticketTypeName: string;
+      seatLabel: string | null;
+      state: components['schemas']['EventTicketState'];
+      stateLabel: string;
+      checkedInLabel: string | null;
+      answers: components['schemas']['EventAttendeeAnswer'][];
+      /** @description Only with the guest’s consent. */
+      phone: string | null;
+      /** @description Only with the guest’s consent. */
+      email: string | null;
+    };
+    EventAttendeePage: {
+      data: components['schemas']['EventAttendee'][];
+      nextCursor: string | null;
+      /** @description E.g. "12 of 40 checked in". */
+      countLabel: string;
+      contactNote: string;
+    };
+    EventAttendeeExport: {
+      fileName: string;
+      csv: string;
+      /** @description What is in it, and what isn’t. */
+      note: string;
+    };
+    EventMoneyRow: {
+      key: string;
+      label: string;
+      value: string;
+      note: string | null;
+    };
+    /** @description Needs `eventEarlyPayouts`. Null without it. */
+    EventEarlyPayout: {
+      /** @description What can be asked for now; 0 when nothing can. */
+      available: components['schemas']['Money'];
+      canRequest: boolean;
+      label: string;
+      /** @description The conditions, in the server’s words. */
+      rules: string[];
+      taken: components['schemas']['Money'] | null;
+      /** @description Asked for, and waiting for Nexa. */
+      waiting: components['schemas']['Money'] | null;
+    };
+    /** @description The settlement, once the event is over. */
+    EventStatement: {
+      /** @enum {string} */
+      state: 'waiting' | 'frozen' | 'checking' | 'settled';
+      label: string;
+      /** Format: date-time */
+      releasesAt: string | null;
+      rows: components['schemas']['EventMoneyRow'][];
+      paid: components['schemas']['Money'];
+    };
+    /** @description The organiser’s money for one event. Every figure is the server’s. */
+    EventMoney: {
+      gross: components['schemas']['Money'];
+      refunds: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      net: components['schemas']['Money'];
+      held: components['schemas']['Money'];
+      rows: components['schemas']['EventMoneyRow'][];
+      tiers: components['schemas']['EventTierSales'][];
+      /** @description Use of each promo code. */
+      promos: components['schemas']['EventMoneyRow'][];
+      /** @description Where orders came from (R6). */
+      sources: components['schemas']['EventMoneyRow'][];
+      viewsLabel: string;
+      early: components['schemas']['EventEarlyPayout'] | null;
+      statement: components['schemas']['EventStatement'];
+      /** @description What happens if the event is cancelled now. */
+      cancelEffect: string[];
+      /** @description Money owed to Nexa after a cancelled event. */
+      owedLabel: string | null;
+    };
+    EventEarlyPayoutRequest: {
+      /** @description The `available` on screen. PRICE_CHANGED when it is no longer right. */
+      expectedAmount: components['schemas']['Money'];
+    };
+    DoorEvent: {
+      id: string;
+      title: string;
+      /** Format: uri */
+      coverUrl: string | null;
+      whenLabel: string;
+      placeLabel: string;
+      /** @enum {string} */
+      role: 'organiser' | 'staff';
+      roleLabel: string;
+      /** @description Whether check-in works now. */
+      open: boolean;
+      /** @description When it opens, or what to do. */
+      label: string;
+    };
+    DoorEventPage: {
+      data: components['schemas']['DoorEvent'][];
+      nextCursor: string | null;
+    };
+    DoorTierCount: {
+      name: string;
+      /** @description E.g. "18 of 60". */
+      label: string;
+      percent: number;
+    };
+    /** @description One ticket scanned more than once. */
+    DoorAlert: {
+      id: string;
+      name: string;
+      code: string;
+      ticketTypeName: string;
+      /** @description Both times and devices. */
+      message: string;
+      /** Format: date-time */
+      at: string;
+    };
+    /** @description Live counts. */
+    DoorStatus: {
+      event: components['schemas']['DoorEvent'];
+      /** @description E.g. "18 of 60 in". */
+      checkedInLabel: string;
+      percent: number;
+      tiers: components['schemas']['DoorTierCount'][];
+      alerts: components['schemas']['DoorAlert'][];
+      devicesLabel: string | null;
+      /**
+       * Format: date-time
+       * @description Corrects a wrong phone clock.
+       */
+      serverTime: string;
+    };
+    DoorPackTicket: {
+      id: string;
+      code: string;
+      /** @description A QR with a lower version is refused. */
+      version: number;
+      name: string;
+      tier: string;
+      seat: string | null;
+      /** @enum {string} */
+      state: 'valid' | 'used' | 'stopped';
+      /** @description When and where, for `used`. */
+      usedLabel: string | null;
+      /** @description Why, for `stopped`. */
+      note: string | null;
+    };
+    /** @description What a door phone needs to work without network. Encrypted on the phone, deleted after `deleteAt`. No phone numbers or emails. */
+    DoorPack: {
+      eventId: string;
+      title: string;
+      /** @description Ed25519, base64url. Checks a QR without network. */
+      publicKey: string;
+      /** Format: date-time */
+      issuedAt: string;
+      /** Format: date-time */
+      deleteAt: string;
+      /**
+       * Format: date-time
+       * @description A pack from before this moment should be synced again: transfers have ended since.
+       */
+      syncAgainAfter: string | null;
+      checkIdNote: string | null;
+      tickets: components['schemas']['DoorPackTicket'][];
+    };
+    DoorScan: {
+      /** @description Made by the phone. Sending it twice counts once. */
+      scanId: string;
+      ticketId: string;
+      /** @description From the QR; null for a check by name. */
+      version: number | null;
+      /** @description The whole QR, so the server can check it too. */
+      token: string | null;
+      /** @enum {string} */
+      method: 'qr' | 'manual';
+      /** @description The phone had no network and already opened the door. False = it waits for the answer. */
+      letIn: boolean;
+      /**
+       * Format: date-time
+       * @description By the phone’s clock.
+       */
+      at: string;
+    };
+    DoorSync: {
+      deviceId: string;
+      deviceName: string;
+      /**
+       * Format: date-time
+       * @description The phone’s clock now, so the server can correct the times.
+       */
+      sentAt: string;
+      /** Format: date-time */
+      packIssuedAt: string | null;
+      scans: components['schemas']['DoorScan'][];
+    };
+    DoorScanResult: {
+      scanId: string;
+      ticketId: string;
+      /** @enum {string} */
+      outcome: 'valid' | 'already_used' | 'revoked' | 'wrong_event' | 'invalid';
+      title: string;
+      message: string;
+      name: string | null;
+      tier: string | null;
+      seat: string | null;
+    };
+    DoorSyncResult: {
+      results: components['schemas']['DoorScanResult'][];
+      /** @description The newest list, so every sync also refreshes it. */
+      pack: components['schemas']['DoorPack'];
+      status: components['schemas']['DoorStatus'];
+    };
+    AdminEventSummary: {
+      id: string;
+      title: string;
+      organiser: string;
+      organiserKind: components['schemas']['EventOrganiserKind'];
+      organiserUserId: string | null;
+      state: components['schemas']['EventState'];
+      stateLabel: string;
+      whenLabel: string | null;
+      placeLabel: string;
+      salesLabel: string | null;
+      /** @description What Nexa has to decide, in words. */
+      waitingFor: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    AdminEventQueues: {
+      review: number;
+      /** @description New titles and places. */
+      changes: number;
+      early: number;
+      conflicts: number;
+      /** @description Over, but waiting for Nexa. */
+      settle: number;
+    };
+    /** @description Nexa’s own money, set aside to cover early payouts (E3). */
+    AdminEventReserve: {
+      balance: components['schemas']['Money'];
+      limit: components['schemas']['Money'];
+      /** @description Paid out early, event not settled yet. */
+      outstanding: components['schemas']['Money'];
+      /** @description What organisers still owe. */
+      owed: components['schemas']['Money'];
+      version: number;
+    };
+    AdminEventPage: {
+      data: components['schemas']['AdminEventSummary'][];
+      nextCursor: string | null;
+      queues: components['schemas']['AdminEventQueues'];
+      reserve: components['schemas']['AdminEventReserve'];
+    };
+    AdminEventActions: {
+      approve: boolean;
+      changes: boolean;
+      reject: boolean;
+      pause: boolean;
+      resume: boolean;
+      cancel: boolean;
+      approveChange: boolean;
+      rejectChange: boolean;
+      settle: boolean;
+    };
+    AdminEventTier: {
+      name: string;
+      priceLabel: string;
+      label: string;
+    };
+    AdminEvent: {
+      id: string;
+      title: string;
+      slug: string;
+      kind: components['schemas']['EventKind'];
+      state: components['schemas']['EventState'];
+      stateLabel: string;
+      organiser: string;
+      organiserKind: components['schemas']['EventOrganiserKind'];
+      organiserUserId: string | null;
+      trust: components['schemas']['AdminEventOrganiser'] | null;
+      category: string;
+      description: string;
+      whenLabel: string | null;
+      placeLabel: string;
+      /** @description Only the site’s name, never the join link. */
+      onlineHost: string | null;
+      /** Format: uri */
+      coverUrl: string | null;
+      capacity: number | null;
+      minimumAge: number | null;
+      refundPolicy: string | null;
+      questions: string[];
+      tiers: components['schemas']['AdminEventTier'][];
+      reviewReasons: string[];
+      screeningHits: string[];
+      reviewNote: string | null;
+      pendingChange: components['schemas']['EventPendingChange'] | null;
+      gross: components['schemas']['Money'];
+      refunds: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      net: components['schemas']['Money'];
+      held: components['schemas']['Money'];
+      early: components['schemas']['Money'];
+      statement: components['schemas']['EventStatement'];
+      checkInLabel: string;
+      conflicts: number;
+      openReports: number;
+      updates: components['schemas']['EventGuestUpdate'][];
+      can: components['schemas']['AdminEventActions'];
+      proposedBy: components['schemas']['AdminActor'] | null;
+      version: number;
+    };
+    AdminEventAction: {
+      reason: string;
+      expectedVersion: number;
+      /** @description What the organiser (and for `cancel`, every guest) reads. */
+      ownerNote?: string;
+    };
+    AdminEventCreateTier: {
+      name: string;
+      price: components['schemas']['Money'] | null;
+      quantity: number;
+    };
+    /** @description One of Nexa’s own events. It waits for a different admin. */
+    AdminEventCreate: {
+      title: string;
+      categorySlug: string;
+      description: string;
+      kind: components['schemas']['EventKind'];
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      /** Format: date-time */
+      doorsAt: string | null;
+      venue: components['schemas']['EventVenueInput'] | null;
+      onlinePlatform: string | null;
+      /** Format: uri */
+      joinUrl: string | null;
+      capacity: number;
+      /** Format: uri */
+      coverUrl: string | null;
+      refundPolicy: components['schemas']['EventRefundPolicyKey'];
+      minimumAge: number | null;
+      ticketTypes: components['schemas']['AdminEventCreateTier'][];
+      reason: string;
+    };
+    AdminTrustCheck: {
+      label: string;
+      met: boolean;
+    };
+    AdminEventOrganiser: {
+      userId: string;
+      name: string;
+      trusted: boolean;
+      /** @enum {string} */
+      mode: 'automatic' | 'granted' | 'removed';
+      modeLabel: string;
+      checks: components['schemas']['AdminTrustCheck'][];
+      eventsLabel: string;
+      owed: components['schemas']['Money'];
+      /** @description The most one event can pay out early. */
+      cap: components['schemas']['Money'];
+      version: number;
+    };
+    AdminEventOrganiserPage: {
+      data: components['schemas']['AdminEventOrganiser'][];
+      nextCursor: string | null;
+    };
+    AdminEarlyPayout: {
+      id: string;
+      eventId: string;
+      eventTitle: string;
+      organiser: string;
+      amount: components['schemas']['Money'];
+      /** @description The event’s net sales now. */
+      net: components['schemas']['Money'];
+      /** @enum {string} */
+      state: 'waiting' | 'paid' | 'refused';
+      stateLabel: string;
+      approvals: components['schemas']['AdminActor'][];
+      approvalsNeeded: number;
+      /** Format: date-time */
+      requestedAt: string;
+      canApprove: boolean;
+      canRefuse: boolean;
+      version: number;
+    };
+    AdminEarlyPayoutPage: {
+      data: components['schemas']['AdminEarlyPayout'][];
+      nextCursor: string | null;
+    };
+    AdminReserveUpdate: {
+      limit: components['schemas']['Money'];
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminCheckIn: {
+      id: string;
+      /** Format: date-time */
+      at: string;
+      ticketCode: string;
+      name: string;
+      ticketTypeName: string;
+      device: string;
+      by: string;
+      /** @enum {string} */
+      method: 'qr' | 'manual';
+      /** @enum {string} */
+      outcome: 'valid' | 'already_used' | 'revoked' | 'wrong_event' | 'invalid';
+      outcomeLabel: string;
+      conflict: boolean;
+      note: string | null;
+    };
+    AdminCheckInPage: {
+      data: components['schemas']['AdminCheckIn'][];
+      nextCursor: string | null;
+      label: string;
+      conflicts: number;
+    };
+    /** @description R15: what a decision on tickets needs. */
+    AdminDisputeEvent: {
+      eventId: string;
+      title: string;
+      whenLabel: string;
+      stateLabel: string;
+      /** @description E.g. "31 of 40 guests were let in". */
+      checkInLabel: string;
+      tickets: components['schemas']['AdminDisputeTicket'][];
+    };
+    AdminDisputeTicket: {
+      code: string;
+      name: string;
+      stateLabel: string;
+      scans: string[];
     };
     CampaignJoinRequest: {
       acceptances: components['schemas']['LegalAcceptanceItem'][];
@@ -41918,6 +43121,1436 @@ export interface operations {
         };
       };
       /** @description PROMO_CODE_TAKEN, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  joinOnlineEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Open an online event */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TicketJoin'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description JOIN_NOT_OPEN, TICKET_REVOKED, EVENT_CANCELLED, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  refundTicketOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Get a refund by the event’s policy */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventTicket'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description REFUND_NOT_ALLOWED_BY_POLICY, TICKET_ALREADY_USED, TICKET_REVOKED, EVENT_CANCELLED, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  reviewEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventReviewCreate'];
+      };
+    };
+    responses: {
+      /** @description Review an event I went to */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventReview'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listEventUpdates: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Messages from the organiser */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventGuestUpdatePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listEventReviews: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What guests said about this organiser */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventReviewPage'];
+        };
+      };
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  changeEventDetails: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventDetailsChange'];
+      };
+    };
+    responses: {
+      /** @description Change a published event */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyEvent'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  postponeEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventPostpone'];
+      };
+    };
+    responses: {
+      /** @description Move an event to a new date */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyEvent'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  cancelEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventCancel'];
+      };
+    };
+    responses: {
+      /** @description Cancel an event and refund everyone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyEvent'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMyEventUpdates: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Messages I sent to guests */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventGuestUpdatePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  sendEventUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventGuestUpdateCreate'];
+      };
+    };
+    responses: {
+      /** @description Write to all guests */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventGuestUpdate'];
+        };
+      };
+      /** @description VALIDATION_ERROR, PROHIBITED_CATEGORY */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description TOO_MANY_REQUESTS */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listEventAttendees: {
+    parameters: {
+      query?: {
+        /** @description A name or a ticket code. */
+        q?: string;
+        /** @description Checked in, or not yet. */
+        status?: 'all' | 'in' | 'out';
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Who is coming */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventAttendeePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  exportEventAttendees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The guest list as a file */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventAttendeeExport'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listEventStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Who can check tickets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventStaffPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  addEventStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventStaffCreate'];
+      };
+    };
+    responses: {
+      /** @description Let someone check tickets */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventStaffMember'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE, OWN_STAFF */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  removeEventStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        staffId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Done */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getEventMoney: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The money of one event */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventMoney'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  requestEarlyPayout: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EventEarlyPayoutRequest'];
+      };
+    };
+    responses: {
+      /** @description The same request again, answered with the first result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventMoney'];
+        };
+      };
+      /** @description Ask for part of the money before the event */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventMoney'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND, FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description EARLY_PAYOUT_NOT_ALLOWED, PRICE_CHANGED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listDoorEvents: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Events I check tickets for */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DoorEventPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getDoorStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Live counts at the door */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DoorStatus'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_DOOR_STAFF */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getDoorPack: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Download for offline */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DoorPack'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_DOOR_STAFF */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  syncDoorScans: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DoorSync'];
+      };
+    };
+    responses: {
+      /** @description Send scans and get the newest list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DoorSyncResult'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_DOOR_STAFF */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description FEATURE_OFF */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListEvents: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['EventState'];
+        /** @description Only what Nexa has to decide. */
+        waiting?: boolean;
+        q?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Events, what is waiting, and the reserve */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEventPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminEventCreate'];
+      };
+    };
+    responses: {
+      /** @description Create one of Nexa’s own events */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEvent'];
+        };
+      };
+      /** @description VALIDATION_ERROR, REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminGetEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One event */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEvent'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminActOnEvent: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+        action:
+          | 'approve'
+          | 'changes'
+          | 'reject'
+          | 'pause'
+          | 'resume'
+          | 'cancel'
+          | 'approve-change'
+          | 'reject-change'
+          | 'settle';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminEventAction'];
+      };
+    };
+    responses: {
+      /** @description Decide on, pause, cancel or settle an event */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEvent'];
+        };
+      };
+      /** @description VALIDATION_ERROR, REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      /** @description SELF_APPROVAL_NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE, STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListEventCheckIns: {
+    parameters: {
+      query?: {
+        /** @description Only tickets scanned more than once. */
+        conflicts?: boolean;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Scans at the door, and conflicts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCheckInPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListEventOrganisers: {
+    parameters: {
+      query?: {
+        trusted?: boolean;
+        q?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Trusted organisers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEventOrganiserPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnEventOrganiser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: 'grant' | 'remove' | 'automatic';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminEventAction'];
+      };
+    };
+    responses: {
+      /** @description Grant or remove trust */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEventOrganiser'];
+        };
+      };
+      /** @description VALIDATION_ERROR, REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE, STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListEarlyPayouts: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Early payouts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarlyPayoutPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideEarlyPayout: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+        action: 'approve' | 'refuse';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminEventAction'];
+      };
+    };
+    responses: {
+      /** @description Approve or refuse an early payout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarlyPayout'];
+        };
+      };
+      /** @description VALIDATION_ERROR, REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      /** @description SELF_APPROVAL_NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE, STALE_VERSION, INSUFFICIENT_BALANCE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminSetEventReserve: {
+    parameters: {
+      query?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReserveUpdate'];
+      };
+    };
+    responses: {
+      /** @description Change the reserve for early payouts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEventReserve'];
+        };
+      };
+      /** @description VALIDATION_ERROR, REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description STALE_VERSION, INSUFFICIENT_BALANCE */
       409: {
         headers: {
           [name: string]: unknown;

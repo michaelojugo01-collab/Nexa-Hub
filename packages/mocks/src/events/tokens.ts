@@ -70,6 +70,9 @@ export async function signTicket(t: { id: string; eventId: string; version: numb
   return `${body}.${toBase64Url(signature)}`;
 }
 
+/** The event a code says it is for (not proof of anything), to tell "wrong event" from "fake". */
+export const ticketEventOf = (token: string) => /^NX1\.[\w-]+\.([\w-]+)\./.exec(token)?.[1] ?? null;
+
 /** What a door phone does first: null for anything that wasn't signed by this event. */
 export async function readTicketToken(token: string, publicKey: string) {
   const m = /^(NX1\.([\w-]+)\.([\w-]+)\.(\d{1,6}))\.([\w-]{86})$/.exec(token);

@@ -136,6 +136,44 @@ export type PromoCodeInput = Schemas['PromoCodeInput'];
 export type PromoCodeUpdate = Schemas['PromoCodeUpdate'];
 export type PromoCodePage = Schemas['PromoCodePage'];
 export type OrderTicket = Schemas['OrderTicket'];
+export type EventTicketRefund = Schemas['EventTicketRefund'];
+export type EventTicketReview = Schemas['EventTicketReview'];
+export type EventTicketProblem = Schemas['EventTicketProblem'];
+export type EventTicketUpdates = Schemas['EventTicketUpdates'];
+export type EventGuestUpdate = Schemas['EventGuestUpdate'];
+export type EventGuestUpdatePage = Schemas['EventGuestUpdatePage'];
+export type EventGuestUpdateCreate = Schemas['EventGuestUpdateCreate'];
+export type TicketJoin = Schemas['TicketJoin'];
+export type EventReview = Schemas['EventReview'];
+export type EventReviewCreate = Schemas['EventReviewCreate'];
+export type EventReviewPage = Schemas['EventReviewPage'];
+export type EventPendingChange = Schemas['EventPendingChange'];
+export type EventDetailsChange = Schemas['EventDetailsChange'];
+export type EventPostpone = Schemas['EventPostpone'];
+export type EventCancel = Schemas['EventCancel'];
+export type EventStaffMember = Schemas['EventStaffMember'];
+export type EventStaffPage = Schemas['EventStaffPage'];
+export type EventStaffCreate = Schemas['EventStaffCreate'];
+export type EventAttendeeAnswer = Schemas['EventAttendeeAnswer'];
+export type EventAttendee = Schemas['EventAttendee'];
+export type EventAttendeePage = Schemas['EventAttendeePage'];
+export type EventAttendeeExport = Schemas['EventAttendeeExport'];
+export type EventMoneyRow = Schemas['EventMoneyRow'];
+export type EventEarlyPayout = Schemas['EventEarlyPayout'];
+export type EventStatement = Schemas['EventStatement'];
+export type EventMoney = Schemas['EventMoney'];
+export type EventEarlyPayoutRequest = Schemas['EventEarlyPayoutRequest'];
+export type DoorEvent = Schemas['DoorEvent'];
+export type DoorEventPage = Schemas['DoorEventPage'];
+export type DoorTierCount = Schemas['DoorTierCount'];
+export type DoorAlert = Schemas['DoorAlert'];
+export type DoorStatus = Schemas['DoorStatus'];
+export type DoorPackTicket = Schemas['DoorPackTicket'];
+export type DoorPack = Schemas['DoorPack'];
+export type DoorScan = Schemas['DoorScan'];
+export type DoorSync = Schemas['DoorSync'];
+export type DoorScanResult = Schemas['DoorScanResult'];
+export type DoorSyncResult = Schemas['DoorSyncResult'];
 export type HomeEventSection = Schemas['HomeEventSection'];
 export type CampaignSubmitRequest = Schemas['CampaignSubmitRequest'];
 export type CampaignJoinRequest = Schemas['CampaignJoinRequest'];
@@ -2125,6 +2163,72 @@ export function createApiClient(options: ApiClientOptions) {
         `/v1/me/events/${encodeURIComponent(id)}/promo-codes/${encodeURIComponent(codeId)}`,
         { body },
       ),
+    // R15 Part B. The three that move money take their Idempotency-Key from KEYED_ACTIONS.
+    joinOnlineEvent: (id: string) =>
+      request<TicketJoin>('POST', `/v1/me/tickets/${encodeURIComponent(id)}/join`),
+    refundTicketOrder: (id: string) =>
+      request<EventTicket>('POST', `/v1/me/tickets/${encodeURIComponent(id)}/refund`),
+    reviewEvent: (id: string, body: EventReviewCreate) =>
+      request<EventReview>('PUT', `/v1/me/tickets/${encodeURIComponent(id)}/review`, { body }),
+    listEventUpdates: (id: string, query: { cursor?: string; limit?: number } = {}) =>
+      request<EventGuestUpdatePage>(
+        'GET',
+        `/v1/ticketing/events/${encodeURIComponent(id)}/updates`,
+        { query },
+      ),
+    listEventReviews: (id: string, query: { cursor?: string; limit?: number } = {}) =>
+      request<EventReviewPage>('GET', `/v1/ticketing/events/${encodeURIComponent(id)}/reviews`, {
+        query,
+      }),
+    changeEventDetails: (id: string, body: EventDetailsChange) =>
+      request<MyEvent>('POST', `/v1/me/events/${encodeURIComponent(id)}/details`, { body }),
+    postponeEvent: (id: string, body: EventPostpone) =>
+      request<MyEvent>('POST', `/v1/me/events/${encodeURIComponent(id)}/postpone`, { body }),
+    cancelEvent: (id: string, body: EventCancel) =>
+      request<MyEvent>('POST', `/v1/me/events/${encodeURIComponent(id)}/cancel`, { body }),
+    listMyEventUpdates: (id: string, query: { cursor?: string; limit?: number } = {}) =>
+      request<EventGuestUpdatePage>('GET', `/v1/me/events/${encodeURIComponent(id)}/updates`, {
+        query,
+      }),
+    sendEventUpdate: (id: string, body: EventGuestUpdateCreate) =>
+      request<EventGuestUpdate>('POST', `/v1/me/events/${encodeURIComponent(id)}/updates`, {
+        body,
+      }),
+    listEventAttendees: (
+      id: string,
+      query: { q?: string; status?: 'all' | 'in' | 'out'; cursor?: string; limit?: number } = {},
+    ) =>
+      request<EventAttendeePage>('GET', `/v1/me/events/${encodeURIComponent(id)}/attendees`, {
+        query,
+      }),
+    exportEventAttendees: (id: string) =>
+      request<EventAttendeeExport>(
+        'GET',
+        `/v1/me/events/${encodeURIComponent(id)}/attendees/export`,
+      ),
+    listEventStaff: (id: string) =>
+      request<EventStaffPage>('GET', `/v1/me/events/${encodeURIComponent(id)}/staff`),
+    addEventStaff: (id: string, body: EventStaffCreate) =>
+      request<EventStaffMember>('POST', `/v1/me/events/${encodeURIComponent(id)}/staff`, { body }),
+    removeEventStaff: (id: string, staffId: string) =>
+      request<void>(
+        'DELETE',
+        `/v1/me/events/${encodeURIComponent(id)}/staff/${encodeURIComponent(staffId)}`,
+      ),
+    getEventMoney: (id: string) =>
+      request<EventMoney>('GET', `/v1/me/events/${encodeURIComponent(id)}/money`),
+    requestEarlyPayout: (id: string, body: EventEarlyPayoutRequest) =>
+      request<EventMoney>('POST', `/v1/me/events/${encodeURIComponent(id)}/early-payout`, { body }),
+    listDoorEvents: (query: { cursor?: string; limit?: number } = {}) =>
+      request<DoorEventPage>('GET', '/v1/ticketing/door', { query }),
+    getDoorStatus: (id: string) =>
+      request<DoorStatus>('GET', `/v1/ticketing/door/${encodeURIComponent(id)}`),
+    getDoorPack: (id: string) =>
+      request<DoorPack>('GET', `/v1/ticketing/door/${encodeURIComponent(id)}/pack`),
+    syncDoorScans: (id: string, body: DoorSync) =>
+      request<DoorSyncResult>('POST', `/v1/ticketing/door/${encodeURIComponent(id)}/scans`, {
+        body,
+      }),
     applyBrand: (body: BrandApplication) => request<BrandAccount>('PUT', '/v1/me/brand', { body }),
     listTopClippers: (query: { month?: string; cursor?: string; limit?: number } = {}) =>
       request<ClipperBoard>('GET', '/v1/leaderboards/clippers', { query }),

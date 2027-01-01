@@ -8,6 +8,7 @@ import { AdminPhysical } from './physical';
 import { AdminServices } from './services';
 import { AdminEarnerPart } from './earner';
 import { AdminCampaigns } from './campaigns';
+import { AdminEvents } from './events';
 import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
 import type { MockEarnerServer } from '../earner/server';
 import { AdminReviews } from './reviews';
@@ -257,6 +258,8 @@ export class MockAdminServer {
   readonly growth: AdminEarnerGrowthPart;
   /** R14: campaigns, posts, views, brands. */
   readonly campaigns: AdminCampaigns;
+  /** R15: events, trusted organisers, early payouts and check-ins. */
+  readonly events: AdminEvents;
   /** R11: review moderation, bombing alerts, Verified approvals, badge criteria. */
   readonly reviews: AdminReviews;
 
@@ -276,6 +279,7 @@ export class MockAdminServer {
     this.earner = new AdminEarnerPart(this);
     this.growth = new AdminEarnerGrowthPart(this);
     this.campaigns = new AdminCampaigns(this);
+    this.events = new AdminEvents(this);
     this.reviews = new AdminReviews(this);
   }
 

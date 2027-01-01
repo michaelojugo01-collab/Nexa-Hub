@@ -356,6 +356,16 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   event_reviewed: quiet('updates', 'R15', 'events'),
   event_sale: { ...quiet('sales', 'R15', 'events'), locked: [] },
   event_sold_out: quiet('sales', 'R15', 'events'),
+  event_updated: quiet('updates', 'R15', 'events'),
+  event_postponed: money('orders', 'R15', 'events'),
+  event_cancelled: money('orders', 'R15', 'events'),
+  ticket_refunded: money('orders', 'R15', 'events'),
+  event_join_ready: money('orders', 'R15', 'events'),
+  event_early_payout: money('sales', 'R15', 'events'),
+  event_check_in_summary: quiet('sales', 'R15', 'events'),
+  event_settled: money('sales', 'R15', 'events'),
+  event_staff: quiet('updates', 'R15', 'events'),
+  event_scan_conflict: quiet('sales', 'R15', 'events'),
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.

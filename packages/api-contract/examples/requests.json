@@ -1,7 +1,7 @@
 {
   "acceptTicketTransfer": {
     "value": {
-      "confirmAge": true,
+      "confirmAge": false,
       "acceptances": [
         {
           "documentId": "ticket_terms",
@@ -43,6 +43,11 @@
       "sizeBytes": 1000
     }
   },
+  "addEventStaff": {
+    "value": {
+      "phone": "0804 444 0000"
+    }
+  },
   "addServiceSaleNote": {
     "value": {
       "text": "Starting today."
@@ -78,6 +83,19 @@
     "value": {
       "reason": "Agreed with the marketing team.",
       "expectedVersion": 1
+    }
+  },
+  "adminActOnEvent": {
+    "value": {
+      "reason": "Checked with the organiser by phone.",
+      "expectedVersion": 1,
+      "ownerNote": "The venue had to be closed."
+    }
+  },
+  "adminActOnEventOrganiser": {
+    "value": {
+      "reason": "Checked with the organiser by phone.",
+      "expectedVersion": 2
     }
   },
   "adminActOnPhysicalOrder": {
@@ -215,6 +233,41 @@
       "reason": "Planned for the December campaign on Discover."
     }
   },
+  "adminCreateEvent": {
+    "value": {
+      "reason": "Checked with the organiser by phone.",
+      "title": "Nexa Creator Breakfast",
+      "categorySlug": "business",
+      "description": "Breakfast and a chat about what sells, with the Nexa team in Lagos.",
+      "kind": "in_person",
+      "startsAt": "2027-01-06T18:30:23.641Z",
+      "endsAt": "2027-01-06T20:30:23.641Z",
+      "doorsAt": null,
+      "venue": {
+        "name": "The Zone",
+        "address": "12 Gbagada Expressway",
+        "landmark": null,
+        "city": "Lagos",
+        "stateSlug": "lagos"
+      },
+      "onlinePlatform": null,
+      "joinUrl": null,
+      "capacity": 20,
+      "coverUrl": "https://picsum.photos/seed/breakfast/1280/720",
+      "refundPolicy": "no_refunds",
+      "minimumAge": null,
+      "ticketTypes": [
+        {
+          "name": "Seat",
+          "price": {
+            "amountKobo": 500000,
+            "currency": "NGN"
+          },
+          "quantity": 20
+        }
+      ]
+    }
+  },
   "adminCreateFeatured": {
     "value": {
       "placement": "feed",
@@ -247,6 +300,13 @@
     "value": {
       "reason": "Checked against the post itself.",
       "expectedVersion": 1
+    }
+  },
+  "adminDecideEarlyPayout": {
+    "value": {
+      "reason": "Checked with the organiser by phone.",
+      "expectedVersion": 2,
+      "ownerNote": "Many tickets were refunded. Ask again."
     }
   },
   "adminDecideReferralReview": {
@@ -407,6 +467,16 @@
       "expectedVersion": 0
     }
   },
+  "adminSetEventReserve": {
+    "value": {
+      "reason": "Checked with the organiser by phone.",
+      "expectedVersion": 1,
+      "limit": {
+        "amountKobo": 3000000,
+        "currency": "NGN"
+      }
+    }
+  },
   "adminStudentDocumentLink": {
     "value": {
       "reason": "Checked the student ID photo against the profile name."
@@ -555,6 +625,24 @@
       }
     }
   },
+  "cancelEvent": {
+    "value": {
+      "expectedVersion": 5,
+      "message": "We lost the venue, sorry."
+    }
+  },
+  "changeEventDetails": {
+    "value": {
+      "expectedVersion": 6,
+      "venue": {
+        "name": "The Annex",
+        "address": "9 Allen Avenue",
+        "landmark": null,
+        "city": "Ikeja",
+        "stateSlug": "lagos"
+      }
+    }
+  },
   "changeSubscriptionTier": {
     "value": {
       "tierId": "tier_fx_ad_3",
@@ -568,7 +656,7 @@
     "value": {
       "attendees": [
         {
-          "seatId": "rsv_001nm7uuju_s1",
+          "seatId": "rsv_0035vqtxhh_s1",
           "name": "Guest 1"
         }
       ],
@@ -754,6 +842,15 @@
       "expectedVersion": 1
     }
   },
+  "postponeEvent": {
+    "value": {
+      "expectedVersion": 5,
+      "startsAt": "2027-01-13T18:29:52.887Z",
+      "endsAt": "2027-01-13T23:17:52.887Z",
+      "doorsAt": null,
+      "message": null
+    }
+  },
   "publishImportDrafts": {
     "value": {
       "productIds": [
@@ -809,6 +906,14 @@
       "sizeBytes": 1000
     }
   },
+  "requestEarlyPayout": {
+    "value": {
+      "expectedAmount": {
+        "amountKobo": 2849700,
+        "currency": "NGN"
+      }
+    }
+  },
   "requestImportUpload": {
     "value": {
       "kind": "customers",
@@ -849,6 +954,12 @@
       "expectedVersion": 2
     }
   },
+  "reviewEvent": {
+    "value": {
+      "rating": 3,
+      "comment": "Good band, long queue."
+    }
+  },
   "saveAnalyticsDashboard": {
     "value": {
       "widgets": [
@@ -883,6 +994,11 @@
       "body": "Sale this weekend!",
       "link": null,
       "expectedRecipients": 12
+    }
+  },
+  "sendEventUpdate": {
+    "value": {
+      "message": "Doors open at five. (1)"
     }
   },
   "sendFeedFeedback": {
@@ -971,9 +1087,28 @@
       "appVersion": "1.0.0"
     }
   },
+  "syncDoorScans": {
+    "value": {
+      "deviceId": "Tunde",
+      "deviceName": "Tunde",
+      "sentAt": "2027-01-01T18:30:18.158Z",
+      "packIssuedAt": null,
+      "scans": [
+        {
+          "scanId": "scan-1",
+          "version": null,
+          "token": "example-only",
+          "method": "qr",
+          "letIn": false,
+          "at": "2027-01-01T18:30:18.148Z",
+          "ticketId": "tkt_fx_chidi_live"
+        }
+      ]
+    }
+  },
   "transferTicket": {
     "value": {
-      "username": "@Ngozi"
+      "phone": "0804 444 0000"
     }
   },
   "updateAddress": {
@@ -1041,8 +1176,8 @@
         "categorySlug": "arts",
         "description": "Come and see how the prints are made, and try one yourself.",
         "lineup": [],
-        "startsAt": "2026-12-31T13:54:14.854Z",
-        "endsAt": "2027-01-11T16:54:14.862Z",
+        "startsAt": "2026-12-31T18:30:03.054Z",
+        "endsAt": "2027-01-11T21:30:03.064Z",
         "doorsAt": null,
         "venue": {
           "name": "The Studio",

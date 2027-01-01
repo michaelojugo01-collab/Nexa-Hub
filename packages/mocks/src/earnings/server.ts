@@ -182,7 +182,14 @@ export type Entry = {
    */
   inEscrow?: boolean;
   /** R15: a ticket order of this event; its money waits in `event_proceeds`, not escrow. */
-  event?: { eventId: string };
+  event?: {
+    eventId: string;
+    /**
+     * Part B, money moves beside the sales: paid early (`early`, and `early_taken` in the held
+     * money), what Nexa's reserve covered, and what the organiser paid back.
+     */
+    part?: 'early' | 'early_taken' | 'cover' | 'recovery';
+  };
   /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
   adjustmentId?: string;
   /** R12: `airdropId:sellerId`, so approving or retrying never pays twice. */
@@ -312,6 +319,9 @@ type Db = {
   campaignFunding: CampaignFunding[];
   /** R14 Part B: what a settled campaign gave back (once per campaign). */
   campaignRefunds: CampaignRefundRecord[];
+  /** R15 Part B: money put into (or taken out of) the reserve, and early payouts made. */
+  eventReserve?: { id: string; kobo: number; at: number }[];
+  eventEarly?: { id: string; eventId: string; kobo: number; closed: boolean }[];
 };
 
 /** R14: one paid campaign. `ownerId` is the campaign's owner; the fee is on top of the budget. */
@@ -1222,7 +1232,7 @@ export class MockEarningsServer {
           ? FEE_LABEL
           : e.type === 'tip'
             ? TIP_FEE_LABEL
-            : e.type === 'ticket'
+            : e.type === 'ticket' && !e.event?.part
               ? TICKET_FEE_LABEL
               : null,
       order: e.tip ? null : e.order,
@@ -1648,7 +1658,8 @@ export class MockEarningsServer {
           e.type !== 'referral' &&
           e.type !== 'ambassador' &&
           e.type !== 'campaign' &&
-          e.type !== 'ticket',
+          e.type !== 'ticket' &&
+          !e.event,
       )
       .map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
   }
@@ -1998,13 +2009,189 @@ export class MockEarningsServer {
   /** One event's ticket money as recorded here (sums are the server's). */
   async eventMoney(eventId: string) {
     await this.ensureLoaded();
-    const rows = Object.values(this.db.entries).filter((e) => e.event?.eventId === eventId);
-    const add = (pick: (e: Entry) => number) => rows.reduce((n, e) => n + pick(e), 0);
+    const all = Object.values(this.db.entries).filter((e) => e.event?.eventId === eventId);
+    const rows = all.filter((e) => !e.event!.part);
+    const add = (list: Entry[], pick: (e: Entry) => number) =>
+      list.reduce((n, e) => n + pick(e), 0);
+    const part = (p: string) => all.filter((e) => e.event!.part === p);
     return {
-      grossKobo: add((e) => e.grossKobo),
-      feeKobo: add((e) => e.feeKobo),
-      netKobo: add((e) => e.netKobo),
+      /** What buyers paid, before refunds. */
+      grossKobo: add(
+        rows.filter((e) => e.type === 'ticket'),
+        (e) => e.grossKobo,
+      ),
+      refundsKobo: -add(
+        rows.filter((e) => e.type !== 'ticket'),
+        (e) => e.grossKobo,
+      ),
+      feeKobo: add(rows, (e) => e.feeKobo),
+      netKobo: add(rows, (e) => e.netKobo),
+      heldKobo: add(
+        all.filter((e) => e.inEscrow),
+        (e) => e.netKobo,
+      ),
+      earlyKobo: add(part('early'), (e) => e.netKobo),
+      coveredKobo: add(part('cover'), (e) => e.netKobo),
     };
+  }
+
+  // ── R15 Part B: early payouts, the reserve and settling an event ──────────
+
+  private eventEntry(
+    organiserId: string,
+    eventId: string,
+    part: NonNullable<NonNullable<Entry['event']>['part']>,
+    netKobo: number,
+    note: string,
+  ) {
+    const id = this.id('txn');
+    const now = this.now();
+    const held = part === 'early_taken';
+    this.db.entries[id] = {
+      id,
+      sellerId: organiserId,
+      type: 'ticket',
+      grossKobo: netKobo,
+      feeKobo: 0,
+      netKobo,
+      createdAt: now,
+      availableAt: held ? now + PHYSICAL_HELD_PLACEHOLDER_MS : now,
+      ...(held ? { inEscrow: true, releaseLabel: TICKET_HELD_LABEL } : {}),
+      event: { eventId, part },
+      payoutId: null,
+      order: null,
+      buyerFirstName: null,
+      note,
+    };
+  }
+  /** What this person could be paid now: the ledger's `seller_available`. May be below zero. */
+  private availableKobo(sellerId: string) {
+    return this.sum(this.entriesOf(sellerId).filter((e) => this.bucketOf(e) === 'available'));
+  }
+  /**
+   * E2: part of an event's held money, available now. Two entries: the amount that is available,
+   * and the same amount taken out of what is held, so the total never changes. Once per id.
+   */
+  async addEarlyPayout(p: {
+    id: string;
+    eventId: string;
+    organiserId: string;
+    amountKobo: number;
+    title: string;
+  }) {
+    await this.ensureLoaded();
+    this.db.eventEarly ??= [];
+    if (this.db.eventEarly.some((x) => x.id === p.id)) return false;
+    const { heldKobo } = await this.eventMoney(p.eventId);
+    const { balanceKobo, outstandingKobo } = await this.eventReserve();
+    if (
+      !Number.isSafeInteger(p.amountKobo) ||
+      p.amountKobo <= 0 ||
+      p.amountKobo > heldKobo ||
+      outstandingKobo + p.amountKobo > balanceKobo
+    )
+      throw new Error(`Bad early payout: ${p.id}`);
+    this.db.eventEarly.push({ id: p.id, eventId: p.eventId, kobo: p.amountKobo, closed: false });
+    this.eventEntry(p.organiserId, p.eventId, 'early', p.amountKobo, `Early payout: ${p.title}`);
+    this.eventEntry(
+      p.organiserId,
+      p.eventId,
+      'early_taken',
+      -p.amountKobo,
+      `Paid early: ${p.title}`,
+    );
+    await this.persist();
+    return true;
+  }
+  /**
+   * The event is settled, or cancelled and refunded: what is left of its held money moves to
+   * available. If money was paid early and refunds took more than what is left, the organiser's
+   * other available money covers it; then Nexa's reserve does, and they owe that (E3).
+   */
+  async closeEvent(eventId: string, organiserId: string, title: string) {
+    await this.ensureLoaded();
+    const now = this.now();
+    for (const e of Object.values(this.db.entries)) {
+      if (e.event?.eventId !== eventId || !e.inEscrow) continue;
+      // A bank is still deciding about this one: it stays where it is, with its own outcome.
+      if (e.onHold) continue;
+      e.inEscrow = false;
+      e.releaseLabel = null;
+      e.availableAt = now;
+    }
+    const early = (this.db.eventEarly ?? []).filter((x) => x.eventId === eventId && !x.closed);
+    early.forEach((x) => (x.closed = true));
+    const paid = early.reduce((n, x) => n + x.kobo, 0);
+    const short = Math.min(paid, Math.max(0, -this.availableKobo(organiserId)));
+    if (short > 0)
+      this.eventEntry(organiserId, eventId, 'cover', short, `Covered by Nexa: ${title}`);
+    await this.persist();
+    return { coveredKobo: short };
+  }
+  private debtOf(userId: string) {
+    return this.entriesOf(userId)
+      .filter((e) => e.event?.part === 'cover' || e.event?.part === 'recovery')
+      .reduce((n, e) => n + e.netKobo, 0);
+  }
+  /** What this organiser owes Nexa after a cancelled event. */
+  async eventDebt(userId: string) {
+    await this.ensureLoaded();
+    return this.debtOf(userId);
+  }
+  async eventDebtors() {
+    await this.ensureLoaded();
+    const ids = new Set(
+      Object.values(this.db.entries)
+        .filter((e) => e.event?.part === 'cover')
+        .map((e) => e.sellerId),
+    );
+    return [...ids].filter((id) => this.debtOf(id) > 0);
+  }
+  /** Takes what is owed out of what is available now. Never more than either. */
+  async recoverEventDebt(userId: string) {
+    await this.ensureLoaded();
+    const kobo = Math.min(this.debtOf(userId), Math.max(0, this.availableKobo(userId)));
+    if (kobo <= 0) return 0;
+    const from = this.entriesOf(userId).find((e) => e.event?.part === 'cover')!;
+    this.eventEntry(
+      userId,
+      from.event!.eventId,
+      'recovery',
+      -kobo,
+      'Paid back to Nexa for a cancelled event',
+    );
+    await this.persist();
+    return kobo;
+  }
+  /** Nexa's own money, set aside for E3. `limit`: what was put in; `balance`: what is left. */
+  async eventReserve() {
+    await this.ensureLoaded();
+    const limitKobo = (this.db.eventReserve ?? []).reduce((n, m) => n + m.kobo, 0);
+    const owedKobo = Object.values(this.db.entries)
+      .filter((e) => e.event?.part === 'cover' || e.event?.part === 'recovery')
+      .reduce((n, e) => n + e.netKobo, 0);
+    const outstandingKobo = (this.db.eventEarly ?? [])
+      .filter((x) => !x.closed)
+      .reduce((n, x) => n + x.kobo, 0);
+    return { limitKobo, balanceKobo: limitKobo - owedKobo, owedKobo, outstandingKobo };
+  }
+  async setEventReserve(limitKobo: number, at?: number) {
+    await this.ensureLoaded();
+    const now = (await this.eventReserve()).limitKobo;
+    if (!Number.isSafeInteger(limitKobo) || limitKobo < 0) throw new Error('Bad reserve');
+    if (limitKobo === now) return;
+    this.db.eventReserve ??= [];
+    this.db.eventReserve.push({
+      id: `res_${this.db.eventReserve.length + 1}`,
+      kobo: limitKobo - now,
+      at: at ?? this.now(),
+    });
+    await this.persist();
+  }
+  /** E1: since when this person has had this payout account. */
+  async payoutAccountSince(userId: string) {
+    await this.ensureLoaded();
+    return this.db.accounts[userId]?.verifiedAt ?? null;
   }
 
   // ── F9 hook (the notifications mock) ──────────────────────────────────────
@@ -2025,7 +2212,10 @@ export class MockEarningsServer {
   private saleOf(orderId: string) {
     return Object.values(this.db.entries).find(
       (e) =>
-        (e.type === 'sale' || e.type === 'tip' || e.type === 'subscription') &&
+        (e.type === 'sale' ||
+          e.type === 'tip' ||
+          e.type === 'subscription' ||
+          (e.type === 'ticket' && !e.event?.part)) &&
         e.order?.id === orderId,
     );
   }
@@ -2335,13 +2525,16 @@ export class MockEarningsServer {
     const accountOf = (e: Entry, b: Exclude<Bucket, 'in_payout'>): LedgerAccountKey =>
       e.type === 'referral' && b !== 'available'
         ? 'referral_payable'
-        : e.type === 'ticket' && b === 'held'
+        : e.event && b === 'held'
           ? 'event_proceeds'
-          : BUCKET_ACCOUNT[b];
-    const seller = (e: Entry, b: Exclude<Bucket, 'in_payout'>) => ({
-      account: accountOf(e, b),
-      sellerId: e.sellerId,
-    });
+          : // Nexa's own event: nobody to pay out, so its settled money is Nexa's.
+            e.event && e.sellerId === 'nexa'
+            ? 'platform_revenue'
+            : BUCKET_ACCOUNT[b];
+    const seller = (e: Entry, b: Exclude<Bucket, 'in_payout'>) => {
+      const account = accountOf(e, b);
+      return { account, sellerId: account === 'platform_revenue' ? null : e.sellerId };
+    };
     const entries = Object.values(this.db.entries).sort(
       (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
     );
@@ -2355,9 +2548,31 @@ export class MockEarningsServer {
       let cur = j.entryState.get(e.id);
       if (!cur) {
         const first: Exclude<Bucket, 'in_payout'> =
-          e.type === 'ticket' ? 'held' : e.availableAt <= e.createdAt ? 'available' : 'pending';
-        const lines =
-          e.type === 'adjustment' || e.type === 'airdrop' || e.type === 'ambassador'
+          // R15 money starts held; a refund starts where its sale was (held until settled).
+          e.type === 'ticket' && !e.event?.part
+            ? 'held'
+            : e.event && e.inEscrow
+              ? 'held'
+              : e.event?.part === 'early_taken'
+                ? 'held'
+                : e.availableAt <= e.createdAt
+                  ? 'available'
+                  : 'pending';
+        const from: Record<string, LedgerAccountKey> = {
+          early: 'event_proceeds',
+          cover: 'event_reserve',
+          recovery: 'event_reserve',
+        };
+        const part = e.event?.part;
+        const lines = part
+          ? part === 'early_taken'
+            ? // The `early` entry already took it out of the proceeds: nothing to post yet.
+              []
+            : [
+                signed(from[part]!, part === 'early' ? e.sellerId : null, e.netKobo, 'debit'),
+                signed('seller_available', e.sellerId, e.netKobo, 'credit'),
+              ]
+          : e.type === 'adjustment' || e.type === 'airdrop' || e.type === 'ambassador'
             ? [
                 signed(e.counterAccount ?? 'marketing_budget', null, e.netKobo, 'debit'),
                 signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
@@ -2379,39 +2594,52 @@ export class MockEarningsServer {
                     signed('platform_revenue', null, e.feeKobo, 'credit'),
                     signed(accountOf(e, first), e.sellerId, e.netKobo, 'credit'),
                   ];
-        j.post({
-          at: e.createdAt,
-          kind: e.type,
-          key: e.adjustmentId
-            ? `adjustment:${e.adjustmentId}`
-            : e.airdropKey
-              ? `airdrop:${e.airdropKey}`
-              : `${e.type}:${e.id}`,
-          description:
-            e.type === 'ticket'
-              ? `Tickets: ${e.order?.productTitle ?? ''}`
-              : e.type === 'sale'
-                ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
-                : e.type === 'tip'
-                  ? 'Tip received'
-                  : e.type === 'subscription'
-                    ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
-                    : e.type === 'refund'
-                      ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
-                      : e.type === 'reversal'
-                        ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                        : e.type === 'referral'
-                          ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
-                          : e.type === 'ambassador'
-                            ? `Ambassador pay: ${e.note ?? ''}`.trim()
-                            : e.type === 'airdrop'
-                              ? (e.note ?? 'Nexa airdrop')
-                              : e.type === 'campaign'
-                                ? `${e.note ?? 'Campaign'}${e.netKobo < 0 ? ' (cancelled)' : ''}`
-                                : `Adjustment: ${e.note ?? ''}`.trim(),
-          lines,
-          refs,
-        });
+        const kinds = {
+          early: 'event_early_payout',
+          cover: 'event_cover',
+          recovery: 'event_recovery',
+        } as const;
+        if (lines.length)
+          j.post({
+            at: e.createdAt,
+            kind:
+              part && part !== 'early_taken'
+                ? kinds[part]
+                : e.event && e.type !== 'ticket'
+                  ? 'ticket_refund'
+                  : e.type,
+            key: e.adjustmentId
+              ? `adjustment:${e.adjustmentId}`
+              : e.airdropKey
+                ? `airdrop:${e.airdropKey}`
+                : `${e.type}:${e.id}`,
+            description:
+              e.type === 'ticket'
+                ? part
+                  ? (e.note ?? '')
+                  : `Tickets: ${e.order?.productTitle ?? ''}`
+                : e.type === 'sale'
+                  ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
+                  : e.type === 'tip'
+                    ? 'Tip received'
+                    : e.type === 'subscription'
+                      ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
+                      : e.type === 'refund'
+                        ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
+                        : e.type === 'reversal'
+                          ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
+                          : e.type === 'referral'
+                            ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
+                            : e.type === 'ambassador'
+                              ? `Ambassador pay: ${e.note ?? ''}`.trim()
+                              : e.type === 'airdrop'
+                                ? (e.note ?? 'Nexa airdrop')
+                                : e.type === 'campaign'
+                                  ? `${e.note ?? 'Campaign'}${e.netKobo < 0 ? ' (cancelled)' : ''}`
+                                  : `Adjustment: ${e.note ?? ''}`.trim(),
+            lines,
+            refs,
+          });
         cur = first;
       }
       const target = this.bucketOf(e);
@@ -2443,7 +2671,11 @@ export class MockEarningsServer {
               refs,
             });
       const released = 'Hold period over: available for payout';
-      const holdReleased = e.r8 ? 'Referral review approved' : 'Chargeback hold released';
+      const holdReleased = e.r8
+        ? 'Referral review approved'
+        : e.event
+          ? 'Event settled or cancelled: released'
+          : 'Chargeback hold released';
       const holdWhy = e.r8
         ? 'Held: the referral is being reviewed'
         : 'Held: the buyer’s bank disputed the payment';
@@ -2496,6 +2728,19 @@ export class MockEarningsServer {
         });
         j.payoutState.set(p.id, 'paid');
       }
+    }
+    for (const m of this.db.eventReserve ?? []) {
+      j.post({
+        at: m.at,
+        kind: 'event_reserve',
+        key: `event_reserve:${m.id}`,
+        description: m.kobo > 0 ? 'Set aside to cover early payouts' : 'Reserve made smaller',
+        lines: [
+          signed('marketing_budget', null, m.kobo, 'debit'),
+          signed('event_reserve', null, m.kobo, 'credit'),
+        ],
+        refs: { orderId: null, payoutId: null, adjustmentId: null, earningsEntryId: null },
+      });
     }
     for (const a of this.db.platformAdjustments ?? []) {
       j.post({
