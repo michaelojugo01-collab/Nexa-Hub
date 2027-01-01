@@ -163,7 +163,7 @@ export class EventPartB {
   // ── Refunds ───────────────────────────────────────────────────────────────
 
   /** Until when the policy, or a new date or place, gives the money back. Null = it doesn't. */
-  private refundUntil(e: EventRecord): number | 'open' | null {
+  refundUntil(e: EventRecord): number | 'open' | null {
     if (e.state === 'postponed') return 'open';
     const window = e.refundWindow?.until ?? 0;
     const policy = e.input.refundPolicy;
@@ -426,6 +426,11 @@ export class EventPartB {
       e.joinTold = false;
       this.core.settlePlaces(e);
     }
+    await this.moved(e, start, message);
+    return ok(await this.core.myView(e));
+  }
+  /** Writes the message and tells every guest, after the date went away or a new one came. */
+  async moved(e: EventRecord, start: number | null, message: string) {
     this.core.touch(e);
     const title = start ? `New date: ${momentLabel(start)}` : 'The date is changing';
     const standard = start
@@ -440,7 +445,6 @@ export class EventPartB {
         ? `It moved to ${momentLabel(start)}. Your ticket still works, or get your money back.`
         : 'It’s moving to a new date. Your ticket stays valid, or get your money back.',
     );
-    return ok(await this.core.myView(e));
   }
   /** E7, E8: 7 days, or 24 hours before the start if that is sooner (never already over). */
   private windowFor(e: EventRecord) {
@@ -996,7 +1000,7 @@ export class EventPartB {
 
   // ── The door ──────────────────────────────────────────────────────────────
 
-  private opensAt(e: EventRecord) {
+  opensAt(e: EventRecord) {
     return this.doors(e) - RULES.doorHoursBefore * HOUR;
   }
   /** When phones must delete the guest list. Scans can be sent until then. */
@@ -1215,28 +1219,31 @@ export class EventPartB {
       results.push(this.resultView(this.db.scans[s.id]!));
     }
     await this.core.persist();
-    if (flagged && e.organiserKind !== 'nexa')
-      await this.core.notify({
-        event: 'event_scan_conflict',
-        userId: e.organiserId,
-        target: { type: 'event_door', id: e.id },
-        productTitle: e.input.title,
-        detail:
-          flagged === 1
-            ? 'One ticket may have let two people in. Tap to see it.'
-            : `${flagged} tickets may have let two people in. Tap to see them.`,
-      });
+    await this.tellConflicts(e, flagged);
     return ok({
       results,
       pack: await this.packView(e),
       status: this.statusView(e, user.id),
     });
   }
+  async tellConflicts(e: EventRecord, flagged: number) {
+    if (!flagged || e.organiserKind === 'nexa') return;
+    await this.core.notify({
+      event: 'event_scan_conflict',
+      userId: e.organiserId,
+      target: { type: 'event_door', id: e.id },
+      productTitle: e.input.title,
+      detail:
+        flagged === 1
+          ? 'One ticket may have let two people in. Tap to see it.'
+          : `${flagged} tickets may have let two people in. Tap to see them.`,
+    });
+  }
   /**
    * One scan against the ticket as it is now. The earliest scan of a ticket is the one that
    * counts. True when somebody got in who shouldn't have.
    */
-  private judge(
+  judge(
     e: EventRecord,
     s: {
       id: string;

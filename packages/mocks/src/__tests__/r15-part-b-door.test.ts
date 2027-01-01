@@ -484,3 +484,30 @@ describe('switched off', () => {
     expect((await off.earnings.ledger()).balance('event_reserve')).toBe(0);
   });
 });
+
+describe('the demo tools', () => {
+  it('jump to each moment, and give the door every kind of code', async () => {
+    const dev = t.events.dev;
+    const moments = await dev.moments(DESIGN);
+    expect(moments.map((m) => m.key)).toEqual(
+      expect.arrayContaining(['refunds', 'door', 'start', 'end', 'hold']),
+    );
+    expect(await dev.transfer(LIVE)).toBe(true);
+    const codes = await dev.codes(LIVE);
+    const pack = await adaeze.getDoorPack(LIVE);
+    const answer: Record<string, string> = {};
+    for (const c of codes) answer[c.key] = await offline(pack, c.token);
+    expect(answer).toMatchObject({
+      used: 'already_used',
+      sent: 'revoked',
+      other: 'invalid',
+      fake: 'invalid',
+    });
+    expect(Object.values(answer)).toContain('valid');
+    expect(await dev.twoPhones(LIVE)).toBe(true);
+    expect((await adaeze.getDoorStatus(LIVE)).alerts.length).toBeGreaterThan(1);
+    await dev.goTo(moments.find((m) => m.key === 'hold')!.at);
+    expect((await adaeze.getMyEvent(LIVE)).state).toBe('settled');
+    expect(await dev.cancel(LIVE)).toBe(false);
+  });
+});

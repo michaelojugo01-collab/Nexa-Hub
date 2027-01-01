@@ -84,6 +84,7 @@ import {
   type PricedLine,
   type TicketTypeRecord,
 } from './rules';
+import { EventDev } from './dev';
 import {
   EventPartB,
   type EarlyPayoutRecord,
@@ -305,6 +306,8 @@ const randomCode = (n: number) =>
 export class MockEventServer {
   /** Part B: refunds, moving and cancelling, the door, early payouts, settlement, reviews. */
   readonly partB: EventPartB = new EventPartB(this);
+  /** Dev settings and the demo scanner. */
+  readonly dev = new EventDev(this);
   db: Db = this.fresh();
   private loaded: Promise<void> | null = null;
   notify: (e: PublishedEvent) => Promise<void> = async () => undefined;
@@ -2071,16 +2074,25 @@ export class MockEventServer {
     if (terms) return terms;
     const late = closed();
     if (late) return late;
-    // Synchronous: one ticket out, one in.
-    const old = this.db.tickets[t.ticketId]!;
+    const fresh = this.moveTicket(this.db.tickets[t.ticketId]!, user);
+    Object.assign(t, { state: 'accepted', newTicketId: fresh.id, receiverId: user.id });
+    await this.persist();
+    await this.tellTransfer(t.fromUserId, t, `${fresh.holderName} accepted your ticket.`);
+    return ok(await this.ticketView(fresh));
+  }
+  /** Synchronous: one ticket out (its code stops), one in for the new holder. */
+  moveTicket(
+    old: TicketRecord,
+    to: { id: string; displayName?: string | null; username?: string | null },
+  ) {
     old.state = 'transferred_out';
     old.version += 1;
     const fresh: TicketRecord = {
       ...old,
       id: this.id('tkt'),
       code: randomCode(8).replace(/(.{4})/, '$1-'),
-      holderId: user.id,
-      holderName: user.displayName || user.username || 'Guest',
+      holderId: to.id,
+      holderName: to.displayName || to.username || 'Guest',
       state: 'active',
       version: 1,
       createdAt: this.now(),
@@ -2088,10 +2100,7 @@ export class MockEventServer {
       reminded: [],
     };
     this.db.tickets[fresh.id] = fresh;
-    Object.assign(t, { state: 'accepted', newTicketId: fresh.id, receiverId: user.id });
-    await this.persist();
-    await this.tellTransfer(t.fromUserId, t, `${fresh.holderName} accepted your ticket.`);
-    return ok(await this.ticketView(fresh));
+    return fresh;
   }
   async cancelTransfer(authorization: string | undefined, id: string) {
     const { user, t, error } = await this.seenTransfer(authorization, id);
