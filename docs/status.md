@@ -107,8 +107,7 @@ until the money and legal reviews are done. Owed: the app screenshots on Android
 sending tickets, `eventEarlyPayouts` for money before the event). A: creating events, discovery, ticket types, promo codes, held places,
 signed tickets that open offline, sending a ticket, campus groups. B: check-in with offline lists and sync, helpers, guests,
 messages, refunds, moving and cancelling, early payouts with a reserve, settlement, reviews, public pages, admin. `docs/decisions.md`
-2027-01-01 (R15); server in `packages/mocks/src/events/`, app in `features/events/`. **On the working branch, waiting for the owner's
-review, money included.** Needs a new development build (expo-camera, expo-brightness, expo-keep-awake). Owed: a real Android phone: the
+2027-01-01 (R15); server in `packages/mocks/src/events/`, app in `features/events/`. **Money rules approved by the owner and merged on 2027-01-01, flags off.** Needs a new development build (expo-camera, expo-brightness, expo-keep-awake). Owed: a real Android phone: the
 camera and torch, offline check-in on two phones, how fast a cheap phone checks a signature, and `docs/screenshots/r15/README.md`'s list.
 **R7 (student marketplace: campuses, student verification by school email or ID, badge, campus
 services, campus pickup and hostel delivery, under-18 payout block, admin student checks,

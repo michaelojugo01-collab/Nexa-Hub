@@ -51,8 +51,8 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 The final front-end pass is finished: read `docs/audit/final-report.md` (what is open, the Phase 0 list), then
 `docs/status.md` for what exists, what is dark behind flags and what is owed.
 
-- Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12
-  and R14 (all behind flags, off). R15 (events and tickets) is built on its branch, waiting for the owner's money review. R13 isn't built. The backend's plan and frame are
+- Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12,
+  R14 and R15 (events and tickets) (all behind flags, off). R13 isn't built. The backend's plan and frame are
   ready (Phase 0: `docs/backend/`, `apps/api`); nothing in it is built yet, and every app starts on the mock.
 - **Never switch `campaigns` on** before its money and legal reviews. Money reviews still owed are in
   `docs/status.md` and `docs/launch-readiness.md`.

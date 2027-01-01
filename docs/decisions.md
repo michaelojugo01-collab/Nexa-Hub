@@ -19,7 +19,7 @@ default, not final) and the lawyer's list. Built dark behind `events`, `eventEar
 - **Libraries approved:** `expo-camera`, `@noble/ed25519`, `expo-brightness`, `expo-keep-awake`. Encryption (`expo-crypto`) and sound
   (`expo-audio`) are already here; adding to a calendar needs no library.
 
-**Part A as built (waiting for the owner's review):**
+**Part A as built (approved by the owner):**
 
 - **Addresses:** `/v1/ticketing/…`, because `/v1/events` is already the behaviour events of F11. The organiser's side is `/v1/me/events`.
 - **A place is held when the buyer continues** (15 minutes). Paid tickets are an order (type `ticket`); free ones are not. A failed
@@ -32,7 +32,7 @@ default, not final) and the lawyer's list. Built dark behind `events`, `eventEar
 - **One shared fix:** a button that had just become usable could stay grey in the browser (`PressableScale`).
 - **Tests that depend on today's date** (R8, R11, R12) run on a fixed December day: `@nexa/mocks/late-december`.
 
-**Part B as built (owner: "Approved move on to part b"; waiting for the owner's review, money included):**
+**Part B as built (owner: "Approved move on to part b"; its money rules approved and merged on 2027-01-01, flags off):**
 
 - **Refunds** give back the whole order, once. A cancelled event refunds everyone, Nexa's fee too. An order with an open bank dispute
   is skipped: the bank decides it.

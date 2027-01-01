@@ -62,25 +62,25 @@ Last updated: 2026-12-23. What exists in the app: `docs/status.md`.
 
 ### Before each release module goes on (R1 to R12, R14, R15)
 
-All are built against the mocks and off; all but R15 are merged to the default branch. Each also needs its endpoints in the real
+All are built against the mocks and off; all are merged to the default branch. Each also needs its endpoints in the real
 backend and a look on real phones. The flag names and details are in `docs/status.md`.
 
-| Module                                  | Still needed before its flags go on                                                                                      | Owner         |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| R1 tips, pay what you want, bundles     | Money review                                                                                                             | Owner         |
-| R2 moving from another platform         | Consent texts (DRAFT); the Selar, Gumroad and Patreon presets confirmed; an email provider before `importInvites`        | Lawyer/Owner  |
-| R3 memberships, posts, broadcasts       | Money review of renewals and grace days                                                                                  | Owner         |
-| R4 physical products                    | The stock rules below; listing timed on a mid-range Android                                                              | Backend/Owner |
-| R5 physical orders, couriers, WhatsApp  | Money review; who keeps the courier fee; whether couriers see the full phone number; a courier; WhatsApp Business        | Owner         |
-| R6 vendor analytics                     | Money review of the attribution rule                                                                                     | Owner         |
-| R7 student marketplace                  | Money review (under-18 payout block, campus delivery); school domains; adult-details flow                                | Owner/Lawyer  |
-| R8 referrals, ambassadors               | Money review; programme terms (DRAFT)                                                                                    | Owner/Lawyer  |
-| R9 services and escrow                  | Money path approved; reviews of service orders decided                                                                   | Owner         |
-| R10 feed, boards, collections           | The speed rules below; feed weights and "Sponsored" decided                                                              | Backend/Owner |
-| R11 reviews and badges                  | Owner's review                                                                                                           | Owner         |
-| R12 earner levels, challenges, airdrops | Money review; a new development build (expo-media-library)                                                               | Owner         |
-| R15 events and tickets                  | **Keep off**: money review (refunds, early payouts, reserve, settlement), legal review, D-01, a door test on real phones | Owner/Lawyer  |
-| R14 campaigns                           | **Keep off** until the money and legal reviews are done                                                                  | Owner/Lawyer  |
+| Module                                  | Still needed before its flags go on                                                                                                | Owner         |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| R1 tips, pay what you want, bundles     | Money review                                                                                                                       | Owner         |
+| R2 moving from another platform         | Consent texts (DRAFT); the Selar, Gumroad and Patreon presets confirmed; an email provider before `importInvites`                  | Lawyer/Owner  |
+| R3 memberships, posts, broadcasts       | Money review of renewals and grace days                                                                                            | Owner         |
+| R4 physical products                    | The stock rules below; listing timed on a mid-range Android                                                                        | Backend/Owner |
+| R5 physical orders, couriers, WhatsApp  | Money review; who keeps the courier fee; whether couriers see the full phone number; a courier; WhatsApp Business                  | Owner         |
+| R6 vendor analytics                     | Money review of the attribution rule                                                                                               | Owner         |
+| R7 student marketplace                  | Money review (under-18 payout block, campus delivery); school domains; adult-details flow                                          | Owner/Lawyer  |
+| R8 referrals, ambassadors               | Money review; programme terms (DRAFT)                                                                                              | Owner/Lawyer  |
+| R9 services and escrow                  | Money path approved; reviews of service orders decided                                                                             | Owner         |
+| R10 feed, boards, collections           | The speed rules below; feed weights and "Sponsored" decided                                                                        | Backend/Owner |
+| R11 reviews and badges                  | Owner's review                                                                                                                     | Owner         |
+| R12 earner levels, challenges, airdrops | Money review; a new development build (expo-media-library)                                                                         | Owner         |
+| R15 events and tickets                  | **Keep off**: the owner approved the money rules on the mock; still the accountant, legal review, D-01, a door test on real phones | Owner/Lawyer  |
+| R14 campaigns                           | **Keep off** until the money and legal reviews are done                                                                            | Owner/Lawyer  |
 
 ### Before physical products go on (R4, `physicalProducts`)
 

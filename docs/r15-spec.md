@@ -4,13 +4,13 @@
 purpose ("What is deliberately left out", and Part 9 #11). The owner added this module and approved the plan (E1–E22) on
 2027-01-01. Everything here is **proposed**; every number is a **default, not final**.
 
-|               |                                                                                                      |
-| ------------- | ---------------------------------------------------------------------------------------------------- |
-| **R15**       | Release: not scheduled · Built dark, both parts, on the mocks · Waiting for the owner's money review |
-| **Covers**    | In-person and online events; free, paid, early bird, promo code and table tickets; door check-in     |
-| **Flags**     | `events` (main), `eventEarlyPayouts`, `eventTransfers` (both need the main one)                      |
-| **Also need** | Campus events: `studentMarketplace` (R7). Brand organisers: `brandAccounts` (R14)                    |
-| **Builds on** | F3, F6, F7, F8, F9, F10, F11, F12, F13, R3, R5, R6, R7, R8, R11, R14                                 |
+|               |                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| **R15**       | Release: not scheduled · Built dark, both parts, on the mocks · Money rules approved by the owner |
+| **Covers**    | In-person and online events; free, paid, early bird, promo code and table tickets; door check-in  |
+| **Flags**     | `events` (main), `eventEarlyPayouts`, `eventTransfers` (both need the main one)                   |
+| **Also need** | Campus events: `studentMarketplace` (R7). Brand organisers: `brandAccounts` (R14)                 |
+| **Builds on** | F3, F6, F7, F8, F9, F10, F11, F12, F13, R3, R5, R6, R7, R8, R11, R14                              |
 
 ## Goal
 
@@ -171,7 +171,8 @@ policies, full refunds on cancellation, free transfers without resale.
 
 ## Watch out for
 
-- **Don't switch it on with the mock's money rules unreviewed:** refunds, early payouts and settlement need the owner's review.
+- **Don't switch it on yet:** the owner approved the money rules on the mock (2027-01-01); the real backend's money code needs its own
+  reviews.
 - **The concert (Part 9 #11) needs real ticketing by March 1.** This module is screens and a pretend server; it can't sell a real
   ticket until the backend, D-01 and the money reviews are done.
 - **For the lawyer:** holding ticket money for weeks or months (D-01); the early payout reserve and debt; "No refunds" under consumer
